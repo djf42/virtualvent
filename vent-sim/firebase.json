@@ -1,0 +1,9 @@
+{
+  "database": { "rules": "firebase/database.rules.json" },
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firebase/**", "tests/**", "tools/**", "**/.*", "**/node_modules/**", "README.md", "docs/**"],
+    "headers": [ { "source": "**/*.@(js|html|css)", "headers": [ { "key": "Cache-Control", "value": "no-cache" } ] } ]
+  },
+  "emulators": { "database": { "port": 9000 }, "auth": { "port": 9099 }, "ui": { "enabled": false }, "singleProjectMode": true }
+}

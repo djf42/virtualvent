@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ventilation Trainer · Instructor</title>
+<link rel="stylesheet" href="css/trainer.css">
+<link rel="stylesheet" href="css/instructor.css">
+</head>
+<body class="instr">
+
+<div class="coursebar">
+  <div class="brand">Ventilation Trainer <small>· instructor console</small></div>
+  <span class="ibadge" id="transportBadge"></span>
+  <span class="ibadge" id="codeBadge" style="display:none"></span>
+</div>
+
+<!-- ======== setup ======== -->
+<div class="iwrap" id="setup">
+  <div class="panel isetup">
+    <h2>Start a group session</h2>
+    <div class="row"><label>Scenario</label><select id="scSelect" style="flex:1"></select></div>
+    <div class="scinfo" id="scInfo"></div>
+    <div class="row"><label>Learner page</label><input id="joinBase" style="flex:1" spellcheck="false"></div>
+    <p class="muted small">The address the QR code points to. It must be reachable from the learners' phones (the hosted copy of <code>index.html</code>).</p>
+    <button class="btn primary" id="startBtn">Start session</button>
+    <div class="imsg" id="setupMsg"></div>
+  </div>
+  <div class="panel isetup" id="resumePanel" style="display:none">
+    <h2>Resume a session started on this computer</h2>
+    <div id="resumeList"></div>
+  </div>
+</div>
+
+<!-- ======== live session ======== -->
+<div class="iwrap" id="live" style="display:none">
+  <div class="iside">
+    <div class="panel qrcard">
+      <div id="qrBox" class="qrbox" title="Click to show full screen"></div>
+      <div class="qrcode-txt">Code <b id="codeTxt"></b></div>
+      <div class="qrurl" id="joinUrl"></div>
+      <button class="btn" id="qrFull">Show QR full screen</button>
+    </div>
+
+    <div class="panel">
+      <h2 id="stageTitle">Stage</h2>
+      <div class="stagebrief" id="stageBrief"></div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn" id="prevStage">◀ Back</button>
+        <button class="btn primary" id="nextStage">Release next stage ▶</button>
+      </div>
+      <div class="muted small" id="nextInfo" style="margin-top:6px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Class</h2>
+      <button class="btn" id="freezeBtn">Freeze teams for debrief</button>
+      <input id="freezeMsg" class="fmsg" placeholder="Message on learners' screens (optional)">
+      <button class="btn" id="revealBtn" style="margin-top:8px">Show all results to teams</button>
+      <button class="btn danger" id="endBtn" style="margin-top:8px">End session</button>
+      <div class="muted small" style="margin-top:8px" id="classState"></div>
+    </div>
+  </div>
+
+  <div class="imain">
+    <div class="itabs"><button class="on" data-v="teams">Teams <span id="teamCount"></span></button><button data-v="debrief">Debrief</button></div>
+    <div id="vTeams">
+      <div class="tiles" id="tiles"></div>
+      <div class="empty" id="noTeams">Waiting for teams to join… Learners scan the QR code and pick a team.</div>
+    </div>
+    <div id="vDebrief" style="display:none">
+      <div class="panel"><h2>Comparison · <span id="dbStage"></span></h2><div class="restable" id="dbTable"></div></div>
+      <div class="panel" id="replayPanel" style="display:none">
+        <h2>Ventilator of <span id="rpName"></span> <span class="muted" id="rpNote"></span></h2>
+        <div class="scope"><div class="scope-label"><span>PRESSURE <b>cmH₂O</b></span><span id="rpP"></span></div><canvas id="rcP" width="820" height="120"></canvas></div>
+        <div class="scope"><div class="scope-label"><span>FLOW <b>L/min</b></span><span id="rpF"></span></div><canvas id="rcF" width="820" height="120"></canvas></div>
+        <div class="scope"><div class="scope-label"><span>VOLUME <b>mL</b></span><span id="rpV"></span></div><canvas id="rcV" width="820" height="120"></canvas></div>
+        <div class="readouts" id="rpRo"></div>
+      </div>
+      <div class="panel"><h2>What each team changed this stage <span class="muted">(time since the stage was released)</span></h2><div class="timelines" id="dbTimeline"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="qrfull" id="qrFullOv" style="display:none"><div id="qrBig"></div><div class="qrbigcode">Code <b id="qrBigCode"></b></div><div class="qrbigurl" id="qrBigUrl"></div><div class="muted">Click anywhere to close</div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/scenarios/vcac-01-first-breath.js"></script>
+<script src="js/scenarios/vcac-02-pip-vs-plateau.js"></script>
+<script src="js/scenarios/vcac-03-air-trapping.js"></script>
+<script src="js/scenarios/vcac-04-capstone.js"></script>
+<script src="js/scenarios/vcac-05-oxygenation.js"></script>
+<script src="js/scenarios/demo-monitor.js"></script>
+<script src="js/scenarios/demo-trigger-sensitivity.js"></script>
+<script src="js/scenarios/demo-neural-ti.js"></script>
+<script src="js/scenarios/group-gdv.js"></script>
+<script src="js/ui/scopes.js"></script>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/session/firebase-config.js"></script>
+<script src="js/session/transport.js"></script>
+<script src="js/session/instructor.js"></script>
+</body>
+</html>

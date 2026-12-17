@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ventilation Trainer</title>
+<style>
+:root{
+  --bg:#0f1216; --panel:#1a1f27; --panel2:#232a34; --ink:#e7edf3;
+  --muted:#93a1b0; --line:#2c3542; --accent:#4aa8ff;
+  --p:#ffd24a; --f:#4be0c8; --v:#ff7ac2;
+  --warn:#ff6b6b; --ok:#4bd07a; --lock:#5a6675;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px}
+a{color:var(--accent)}
+
+/* course bar */
+.coursebar{display:flex; align-items:center; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line);
+  overflow-x:auto; background:#12161c; position:sticky; top:0; z-index:5}
+.coursebar .brand{font-weight:600; margin-right:10px; white-space:nowrap}
+.coursebar .brand small{color:var(--muted); font-weight:400}
+.tab{display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--panel);
+  border-radius:20px; padding:6px 12px; cursor:pointer; white-space:nowrap; color:var(--ink); font-size:12.5px}
+.tab .n{width:20px;height:20px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;
+  justify-content:center;font-size:11px;font-weight:600}
+.tab.active{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset}
+.tab.done .n{background:var(--ok); color:#062}
+.tab.locked{opacity:.45; cursor:not-allowed}
+.tab.done.pass .n::after{content:"✓"}
+
+.wrap{display:flex; gap:14px; padding:14px 16px; max-width:1300px; margin:0 auto; align-items:flex-start}
+@media (max-width:960px){ .wrap{flex-direction:column} }
+.left{flex:1 1 auto; min-width:0} .right{flex:0 0 330px; width:330px}
+@media (max-width:960px){ .right{width:100%} }
+
+.brief{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px}
+.brief h1{font-size:16px; margin:0 0 3px}
+.brief .diff{display:inline-flex; gap:3px; vertical-align:middle; margin-left:8px}
+.brief .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.brief .dot.on{background:var(--accent)}
+.brief p{margin:6px 0 0; color:var(--muted); font-size:12.5px; line-height:1.5}
+.obj{margin:8px 0 0; padding-left:18px; font-size:12.5px; color:var(--ink)}
+.obj li{margin:2px 0}
+
+.scope{background:#000; border:1px solid var(--line); border-radius:10px; padding:8px 8px 4px; margin-bottom:10px}
+.scope canvas{display:block; width:100%; height:auto}
+.scope-label{font-size:11px; color:var(--muted); margin:2px 2px 4px; display:flex; justify-content:space-between}
+.scope-label b{color:var(--ink); font-weight:600}
+
+.readouts{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px}
+@media (max-width:560px){ .readouts{grid-template-columns:repeat(2,1fr)} }
+.ro{background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px}
+.ro .k{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px}
+.ro .val{font-size:19px; font-weight:600} .ro .u{font-size:11px; color:var(--muted); font-weight:400}
+.ro.alert .val{color:var(--warn)}
+.hiddenNote{background:var(--panel); border:1px dashed var(--line); border-radius:8px; padding:10px 12px;
+  color:var(--muted); font-size:12.5px; margin-bottom:10px}
+
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px}
+.panel h2{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:0 0 10px}
+.row{display:flex; align-items:center; gap:8px; margin-bottom:12px}
+.row:last-child{margin-bottom:0}
+.row label{flex:0 0 92px; font-size:12.5px}
+.row input[type=range]{flex:1 1 auto; accent-color:var(--accent)}
+.row .num{flex:0 0 60px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600}
+.row .num small{color:var(--muted); font-weight:400; font-size:10px}
+.row.locked{opacity:.6}
+.row.locked .lockicon{color:var(--lock); font-size:11px; flex:0 0 auto}
+select{background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font-size:13px}
+.seg{display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; flex:1 1 auto}
+.seg button{flex:1; background:var(--panel2); color:var(--ink); border:0; padding:8px; font-size:12.5px; cursor:pointer}
+.seg button.on{background:var(--accent); color:#05121f; font-weight:600}
+.seg button:disabled{cursor:not-allowed}
+
+.btn{background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px;
+  padding:9px 10px; font-size:13px; cursor:pointer; width:100%}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#05121f; font-weight:600}
+.btn.ok{background:var(--ok); border-color:var(--ok); color:#062; font-weight:600}
+.btns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+
+/* patient monitor */
+.monitor{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px}
+.mon{background:#0a0e12; border:1px solid var(--line); border-radius:10px; padding:8px 14px;
+  display:flex; align-items:center; justify-content:space-between}
+.mon .mk{font-size:12px; letter-spacing:.5px; color:var(--muted); text-transform:uppercase}
+.mon .mv{font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1}
+.mon .mv small{font-size:12px; font-weight:400; color:var(--muted)}
+.mon.co2 .mv{color:#8be04b}
+.mon.spo2 .mv{color:#4ab8ff}
+.mon.alarm{border-color:var(--warn); box-shadow:0 0 0 1px var(--warn) inset}
+.mon.alarm .mv{color:var(--warn)}
+
+/* goal checklist */
+.goals .g{display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--line)}
+.goals .g:last-child{border-bottom:0}
+.goals .mark{width:20px;height:20px;border-radius:50%;flex:0 0 auto;border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.goals .g.pass .mark{background:var(--ok);border-color:var(--ok);color:#062}
+.goals .g.fail .mark{border-color:var(--warn);color:var(--warn)}
+.goals .txt{flex:1 1 auto;font-size:12.5px}
+.goals .txt small{color:var(--muted); display:block; font-size:11px}
+.goals .cur{font-variant-numeric:tabular-nums; font-size:12.5px; color:var(--muted)}
+.status{font-size:12px; color:var(--muted); margin-top:8px; min-height:16px}
+.status.stab{color:var(--p)} .status.win{color:var(--ok); font-weight:600}
+
+.hints .hint{font-size:12.5px; color:var(--ink); background:var(--panel2); border:1px solid var(--line);
+  border-radius:8px; padding:8px 10px; margin-bottom:6px; line-height:1.45}
+.banner{background:linear-gradient(90deg,#12331f,#0f1216); border:1px solid var(--ok); border-radius:10px;
+  padding:12px 14px; margin-bottom:12px; display:none}
+.banner.show{display:block}
+.banner b{color:var(--ok)}
+.teach{font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.45}
+
+/* single-scenario mode and dev panel */
+.coursebar.single .tab{display:none}
+.devpanel{max-width:1300px;margin:0 auto;padding:0 16px 24px}
+.devpanel textarea{width:100%;height:180px;background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:8px;font:12px ui-monospace,Menlo,monospace}
+.devpanel .msgs{font-size:12px;margin-top:6px;white-space:pre-wrap}
+.devpanel .err{color:var(--warn)} .devpanel .warn{color:var(--p)} .devpanel .okm{color:var(--ok)}
+
+/* patient monitor */
+.stagebar{background:#1c2430;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;
+  padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+.stagebar .sn{color:var(--ink);font-weight:600;margin-right:8px}
+.pmon{display:grid;grid-template-columns:1fr 170px;gap:10px;background:#000;border:1px solid var(--line);
+  border-radius:10px;padding:8px;margin-bottom:10px}
+@media (max-width:640px){ .pmon{grid-template-columns:1fr} }
+.pstrip{position:relative}
+.pstrip canvas{display:block;width:100%;height:auto}
+.plbl{position:absolute;top:2px;left:6px;font-size:10px;letter-spacing:.5px;text-transform:uppercase;z-index:1}
+.plbl b{font-weight:600;color:var(--muted)}
+.pmon-nums{display:flex;flex-direction:column;gap:6px}
+.pnum{border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:#0a0e12}
+.pnum .pk{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.pnum .pk small{text-transform:none}
+.pnum .pv{font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.pnum .pv.sm{font-size:24px}
+.pnum.hr .pv{color:#4be07a} .pnum.spo2 .pv{color:#4ab8ff} .pnum.co2 .pv{color:#e8e24b} .pnum.bp .pv{color:#ff9a6b}
+.pnum.alarm{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset}
+.pnum.alarm .pv{color:var(--warn)}
+.pnote{color:var(--warn);font-weight:700;text-align:center;letter-spacing:1px;font-size:12px}
+.spdfix{color:var(--muted);font-size:9.5px;margin-left:4px;text-transform:none;letter-spacing:0}
+.spd{color:var(--muted);font-size:9.5px;margin-left:4px;text-transform:none;letter-spacing:0;cursor:pointer;
+  border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.spd:hover{border-color:#e8e24b;color:#e8e24b}
+
+/* sandbox + nav */
+.navlink{margin-left:auto;color:var(--accent);font-size:12.5px;white-space:nowrap;text-decoration:none;padding:6px 4px}
+.navlink:hover{text-decoration:underline}
+#sandboxBody h3{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 0 8px;font-weight:600}
+#sandboxBody h3:first-child{margin-top:0}
+#sandboxBody .row label{flex:0 0 92px}
+#sandboxBody .chk{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12.5px}
+#sandboxBody .chk input{accent-color:var(--accent)}
+#sandboxBody .chk input[type=range]{flex:1 1 auto}
+
+/* ---- staged cases: case information panel, stage controls ---- */
+.casepanel{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px;
+  padding:12px 14px; margin-bottom:12px; transition:box-shadow .4s}
+.casepanel.flash{box-shadow:0 0 0 2px var(--accent)}
+.casehead{display:flex; gap:10px; align-items:baseline; margin-bottom:6px}
+.casestage{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--accent); white-space:nowrap}
+.casename{font-weight:600; font-size:14.5px}
+.casebrief{font-size:13px; line-height:1.55}
+.casebrief p{margin:0 0 6px}
+.casedata{border-collapse:collapse; margin-top:6px; font-size:12.5px}
+.casedata td{padding:3px 14px 3px 0; border-top:1px solid var(--line)}
+.casedata td:first-child{color:var(--muted)}
+.casedata td.v{font-weight:600; font-variant-numeric:tabular-nums}
+.waitnote{margin-top:10px; font-size:12.5px; color:var(--ok); border:1px dashed var(--ok); border-radius:8px; padding:8px 10px}
+.sessionbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:#12161c; border:1px solid var(--line);
+  border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:12.5px; color:var(--muted)}
+.sessionbar b{color:var(--ink)} .sessionbar .live{color:var(--ok)} .sessionbar .off{color:var(--warn)}
+.toast{position:fixed; left:50%; top:14px; transform:translate(-50%,-200%); visibility:hidden; background:var(--accent); color:#05121f;
+  font-weight:600; padding:10px 16px; border-radius:10px; z-index:30; transition:transform .3s; max-width:90vw; box-shadow:0 6px 24px #0008}
+.toast.show{transform:translate(-50%,0); visibility:visible}
+.freeze{position:fixed; inset:0; background:#0f1216e6; z-index:25; display:flex; align-items:center; justify-content:center; text-align:center}
+.freeze b{font-size:22px} .freeze p{color:var(--muted); font-size:15px}
+
+/* ---- phone layout: bottom tabs ---- */
+.mtabs{display:none}
+@media (max-width:700px){
+  body{padding-bottom:64px}
+  .wrap{padding:10px 10px; gap:0}
+  .coursebar{padding:8px 10px}
+  .mtabs{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:20; background:#12161c; border-top:1px solid var(--line)}
+  .mtabs button{flex:1; background:none; border:0; color:var(--muted); padding:14px 4px 16px; font-size:13.5px; position:relative}
+  .mtabs button.on{color:var(--accent); box-shadow:inset 0 2px 0 var(--accent)}
+  .dotnew{display:none; position:absolute; top:9px; margin-left:4px; width:8px; height:8px; border-radius:50%; background:var(--warn)}
+  .dotnew.on{display:inline-block}
+  body[data-mtab=vent] [data-mtab]:not([data-mtab=vent]),
+  body[data-mtab=mon]  [data-mtab]:not([data-mtab=mon]),
+  body[data-mtab=case] [data-mtab]:not([data-mtab=case]){display:none !important}
+  .row input[type=range]{height:28px}
+  .row label{flex-basis:84px}
+  .scope{margin-bottom:6px; padding:4px 6px 2px}
+  .readouts{gap:5px; grid-template-columns:repeat(4,1fr)} .ro{padding:5px 6px} .ro .val{font-size:15px} .ro .k{font-size:8.5px; letter-spacing:.2px} .ro .u{font-size:9px}
+}
+
+/* ---- group session (learner) overlays ---- */
+.sessov{position:fixed; inset:0; z-index:35; background:#0f1216f2; display:flex; align-items:center; justify-content:center; padding:16px}
+.sessbox{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; width:min(560px,100%); max-height:90vh; overflow:auto}
+.sessbox h2{font-size:18px; margin:4px 0 6px} .sessbox p{color:var(--muted); font-size:13.5px}
+.sesshead{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--accent)}
+.quickteams{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.sessbox input{flex:1; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font-size:15px}
+.restable{overflow-x:auto} .restable table{border-collapse:collapse; font-size:13px; width:100%}
+.restable th, .restable td{padding:6px 8px; border-bottom:1px solid var(--line); text-align:center; white-space:nowrap}
+.restable td:first-child{text-align:left; color:var(--muted); white-space:normal}
+.restable th.me{color:var(--accent)} .restable td.ok{color:#7fe0a2} .restable td.bad{color:#ff9b9b}
+.restable td.pend{color:#ffd24a}
+
+</style>
+</head>
+<body>
+
+<div class="coursebar" id="coursebar">
+  <div class="brand">Ventilation Trainer <small>· VC/AC series</small></div>
+</div>
+
+<div class="wrap">
+  <!-- LEFT -->
+  <div class="left">
+    <div class="sessionbar" id="sessionBar" style="display:none"></div>
+    <div class="brief" data-mtab="case">
+      <h1><span id="scTitle">–</span><span class="diff" id="scDiff"></span></h1>
+      <p id="scDesc"></p>
+      <ul class="obj" id="scObj"></ul>
+    </div>
+
+    <div class="casepanel" id="casePanel" data-mtab="case" style="display:none">
+      <div class="casehead"><span class="casestage" id="caseStage"></span><span class="casename" id="caseName"></span></div>
+      <div class="casebrief" id="caseBrief"></div>
+      <table class="casedata" id="caseData"></table>
+    </div>
+
+    <div class="banner" id="banner">
+      <b id="bannerTitle">Scenario complete ✓</b> — targets met.
+      <span id="bannerTeach" class="teach"></span>
+    </div>
+
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>PRESSURE <b>cmH₂O</b></span><span id="pTop"></span></div>
+      <canvas id="cP" width="820" height="140"></canvas></div>
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>FLOW <b>L/min</b></span><span id="fTop"></span></div>
+      <canvas id="cF" width="820" height="140"></canvas></div>
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>VOLUME <b>mL</b></span><span id="vTop"></span></div>
+      <canvas id="cV" width="820" height="140"></canvas></div>
+    <div class="scope" id="scopeM" data-mtab="vent" style="display:none"><div class="scope-label"><span style="color:#ffa94d">PATIENT EFFORT · Pmus <b>cmH₂O</b></span><span id="mTop"></span></div>
+      <canvas id="cM" width="820" height="90"></canvas></div>
+
+    <div class="stagebar" id="stageBar" data-mtab="case" style="display:none">
+      <span class="sn" id="stageName"></span><span id="stageMsg"></span>
+    </div>
+
+    <div class="pmon" id="patientMonitor" data-mtab="mon" style="display:none">
+      <div class="pmon-strips">
+        <div class="pstrip"><span class="plbl" style="color:#4be07a">ECG II · <b id="pmRhythm"></b> <span class="spdfix">25 mm/s</span></span><canvas id="cEcg" width="820" height="90"></canvas></div>
+        <div class="pstrip"><span class="plbl" style="color:#4ab8ff">PLETH <span class="spdfix">25 mm/s</span></span><canvas id="cPleth" width="820" height="60"></canvas></div>
+        <div class="pstrip"><span class="plbl" style="color:#e8e24b">CAPNOGRAM <b>mmHg</b> <span class="spd" id="capnoSpeed" role="button" tabindex="0" title="Click to change the capnogram sweep speed">12.5 mm/s</span></span><canvas id="cCapno" width="820" height="70"></canvas></div>
+      </div>
+      <div class="pmon-nums">
+        <div class="pnum hr" id="tileHr"><div class="pk">HR <small>/min</small></div><div class="pv" id="pmHr">–</div></div>
+        <div class="pnum spo2" id="tileSpo2"><div class="pk">SpO₂ <small>%</small></div><div class="pv" id="pmSpo2">–</div></div>
+        <div class="pnum co2" id="tileEtco2"><div class="pk">EtCO₂ <small>mmHg · RR <span id="pmRr">–</span></small></div><div class="pv" id="pmEtco2">–</div></div>
+        <div class="pnum bp" id="tileBp"><div class="pk">BP <small>mmHg</small></div><div class="pv sm" id="pmBp">–</div><div class="pk">MAP <b id="pmMap">–</b></div></div>
+        <div class="pnote" id="pmPulseNote" style="display:none">NO PULSE</div>
+      </div>
+    </div>
+
+    <div id="monitorWrap" data-mtab="mon" style="display:none">
+      <div class="monitor">
+        <div class="mon co2" id="monCo2Box"><div class="mk">EtCO₂</div><div class="mv"><span id="monEtco2">–</span> <small>mmHg</small></div></div>
+        <div class="mon spo2" id="monSpo2Box"><div class="mk">SpO₂</div><div class="mv"><span id="monSpo2">–</span> <small>%</small></div></div>
+      </div>
+    </div>
+
+    <div id="readoutWrap" data-mtab="vent">
+      <div class="readouts">
+        <div class="ro"><div class="k">PIP</div><div class="val"><span id="roPIP">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Plateau</div><div class="val"><span id="roPplat">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Mean Paw</div><div class="val"><span id="roPmean">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro" id="roPeepBox"><div class="k">Total PEEP</div><div class="val"><span id="roPEEP">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Exhaled Vt</div><div class="val"><span id="roVt">–</span> <span class="u">mL</span></div></div>
+        <div class="ro"><div class="k">Min. Vent.</div><div class="val"><span id="roMV">–</span> <span class="u">L/min</span></div></div>
+        <div class="ro"><div class="k">I : E</div><div class="val" id="roIE">–</div></div>
+        <div class="ro"><div class="k">τ (R·C)</div><div class="val"><span id="roTau">–</span> <span class="u">s</span></div></div>
+        <div class="ro effortro" style="display:none"><div class="k">Total rate</div><div class="val"><span id="roRRt">–</span> <span class="u">/min</span></div></div>
+        <div class="ro effortro" style="display:none"><div class="k">Patient-triggered</div><div class="val"><span id="roAssist">–</span> <span class="u">%</span></div></div>
+        <div class="ro effortro" id="roMissBox" style="display:none"><div class="k">Missed efforts</div><div class="val"><span id="roMiss">–</span> <span class="u">/30 s</span></div></div>
+        <div class="ro effortro" id="roDblBox" style="display:none"><div class="k">Double triggers</div><div class="val"><span id="roDbl">–</span> <span class="u">/30 s</span></div></div>
+        <div class="ro effortro" id="roNtiBox" style="display:none" title="Patient's neural inspiratory time vs the ventilator's inspiratory time (Ti + pause). Early/late = when the breath ends relative to the end of the patient's effort, including trigger delay."><div class="k">Neural / vent Ti</div><div class="val"><span id="roNti">–</span> <span class="u">s <span id="roNtiSync"></span></span></div></div>
+      </div>
+    </div>
+    <div class="hiddenNote" id="readoutHidden" data-mtab="vent" style="display:none">
+      Numeric readouts are hidden for this scenario — read the pressure, flow, and volume scalars to judge your settings.
+      The goal checklist will confirm ✓ / ✗ once the waveform stabilizes.
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="panel" id="patientPanel" data-mtab="case">
+      <h2>Patient</h2>
+      <div id="patientBody"></div>
+    </div>
+
+    <div class="panel" data-mtab="vent">
+      <h2>Ventilator Settings (<span id="modeTitle">VC/AC</span>)</h2>
+      <div id="controls"></div>
+    </div>
+
+    <div class="panel" id="sandboxPanel" style="display:none">
+      <h2>Sandbox — patient &amp; monitor</h2>
+      <div id="sandboxBody"></div>
+    </div>
+
+    <div class="panel" id="gradingPanel" data-mtab="case">
+      <h2>Objectives / Grading</h2>
+      <div class="goals" id="goals"></div>
+      <div class="status" id="status"></div>
+      <button class="btn primary" id="stageNextBtn" style="display:none;margin-top:10px">Continue to next stage →</button>
+      <div class="waitnote" id="waitNote" style="display:none">Targets met — wait for your instructor to release the next stage.</div>
+    </div>
+
+    <div class="panel" data-mtab="case">
+      <div class="btns" style="margin-bottom:8px">
+        <button class="btn" id="hintBtn">Show a hint</button>
+        <button class="btn" id="resetBtn">Reset settings</button>
+      </div>
+      <button class="btn primary" id="nextBtn" style="display:none">Next scenario →</button>
+      <div class="hints" id="hints" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="mtabs" id="mtabs">
+  <button data-tab="vent" class="on">Ventilator</button>
+  <button data-tab="mon">Monitor</button>
+  <button data-tab="case">Case &amp; goals<span class="dotnew" id="caseDot"></span></button>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="freeze" id="freeze" style="display:none"><div><b id="freezeTitle">Debrief</b><p id="freezeMsg">Eyes on the main screen.</p></div></div>
+
+<div class="devpanel" id="devPanel" style="display:none">
+  <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)">Scenario lab — paste scenario JSON</h2>
+  <textarea id="devJson" spellcheck="false" placeholder='{"schemaVersion":1,"id":"my-scenario","mode":"VC", ...}'></textarea>
+  <div class="btns" style="margin-top:8px"><button class="btn primary" id="devLoad">Validate &amp; run</button>
+    <button class="btn" id="devCopy">Copy current scenario JSON</button></div>
+  <div class="msgs" id="devMsgs"></div>
+</div>
+
+<!-- engine -->
+<script>
+/* =========================================================================
+   VentEngine — headless veterinary ventilator simulation engine.
+   No DOM access. Runs in a browser (window.VentEngine) or Node (require).
+
+   Pieces:
+     - registries: modes, metrics, scenarios, courses
+     - Simulation: respiratory mechanics + gas exchange + goal grading
+     - validateScenario(): authoring-time checks
+     - runHeadless(): run a scenario with no UI (tests, scenario authoring)
+
+   Physics is documented in Physiologic_Model_Reference.docx (section refs
+   below are to that document).
+   ========================================================================= */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.VentEngine = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const SCHEMA_VERSION = 1;
+  const DT_MAX = 0.004;                       // integration sub-step (s), §2.6
+
+  /* ---------------------------------------------------------------------
+     PARAMETER DEFINITIONS — ventilator controls a learner can adjust.
+     A mode lists which of these it uses (mode.paramKeys).
+     --------------------------------------------------------------------- */
+  const PARAMS = {
+    Vt:  { label: "Tidal vol.",   unit: "mL",    min: 20,  max: 800, step: 5,    fmt: v => v.toFixed(0) },
+    Ti:  { label: "Insp. time",   unit: "s",     min: 0.3, max: 3,   step: 0.05, fmt: v => v.toFixed(2) },
+    RR:  { label: "Resp. rate",   unit: "/min",  min: 6,   max: 60,  step: 1,    fmt: v => v.toFixed(0) },
+    PEEP:{ label: "PEEP",         unit: "cmH₂O", min: 0,   max: 20,  step: 1,    fmt: v => v.toFixed(0) },
+    FiO2:{ label: "FiO₂",         unit: "%",     min: 21,  max: 100, step: 1,    fmt: v => v.toFixed(0) },
+    Tp:  { label: "Insp. pause",  unit: "s",     min: 0,   max: 0.5, step: 0.05, fmt: v => v.toFixed(2) },
+    wave:{ label: "Flow pattern", select: [["square", "Square"], ["ramp", "Descending"]] },
+    trig:{ label: "Trigger sens.", unit: "cmH₂O", min: 0.5, max: 10, step: 0.5, fmt: v => v.toFixed(1), optional: true }
+  };
+
+  const PARAM_DEFAULTS = { Vt: 100, Ti: 1.0, RR: 15, PEEP: 3, FiO2: 40, Tp: 0, wave: "square", trig: 2 };
+
+  /* ---------------------------------------------------------------------
+     PATIENT EFFORT (inspiratory muscle pressure, Pmus) and TRIGGERING.
+     Effort recurs at a spontaneous rate; its shape is a linear rise followed by an
+     exponential relaxation rescaled to reach exactly zero at `dur`. peak = 0 means no effort
+     (a fully passive patient), which reproduces the original model exactly.
+     --------------------------------------------------------------------- */
+  // Effort shape (§2.10): during neural inspiration (ti, s) Pmus rises as a quarter sine to its peak at the END of
+  // neural Ti, then the muscles relax exponentially (tau relaxTau), rescaled to reach 0 after `relax` seconds.
+  const EFFORT_DEFAULTS = { peak: 0, rate: 20, ti: 0.9, relax: 0.4, relaxTau: 0.12, offset: 0.5 };
+  const INSP_MIN_SKIP = 0.05;                      // s; ignore the first 50 ms of inspiration (trigger transient)
+  const NEURAL_TI_MIN = 0.2, NEURAL_TI_MAX = 3.0, NEURAL_TI_MAX_DUTY = 0.8;   // whole effort (ti + relax) ≤ 80 % of its cycle
+  const TRIGGER_LOCKOUT = 0.10;     // s after the end of inspiration before a new trigger is accepted
+  const ASYNC_WINDOW = 30;          // s, rolling window for missed / double-trigger counts
+
+  /* ---------------------------------------------------------------------
+     MODES — a mode supplies the inspiratory flow rule (§2.3).
+       paramKeys:        controls it uses, in display order
+       inspiratoryFlow:  (sim, tInsp, T) -> flow in L/s during inspiration
+       peakInspFlow:     (P, T) -> L/s, used only to size the flow scope
+     To add PC/AC, SIMV, PS: register another mode here. The timing,
+     expiration, measurement, gas exchange and grading are shared.
+     --------------------------------------------------------------------- */
+  const modes = {};
+  function registerMode(m) { modes[m.id] = m; }
+
+  registerMode({
+    id: "VC",
+    label: "VC/AC",
+    paramKeys: ["Vt", "Ti", "RR", "PEEP", "FiO2", "Tp", "wave", "trig"],
+    inspiratoryFlow(sim, tInsp, T) {
+      const VtL = sim.P.Vt / 1000;
+      if (sim.P.wave === "square") return VtL / T.Ti;
+      return Math.max(0, (2 * VtL / T.Ti) * (1 - tInsp / T.Ti));   // descending ramp
+    },
+    peakInspFlow(P, T) { return (P.wave === "square" ? 1 : 2) * (P.Vt / 1000) / T.Ti; }
+  });
+
+  /* ---------------------------------------------------------------------
+     METRICS — measured outputs a goal can test. get(out, P) -> number.
+     --------------------------------------------------------------------- */
+  const metrics = {
+    deliveredVt: { label: "Delivered Vt", unit: "mL",    get: o => o.deliveredVt },
+    exhaledVt:   { label: "Exhaled Vt",   unit: "mL",    get: o => o.exhaledVt },
+    PIP:         { label: "PIP",          unit: "cmH₂O", get: o => o.PIP },
+    Pplat:       { label: "Plateau",      unit: "cmH₂O", get: o => o.Pplat },
+    Pmean:       { label: "Mean Paw",     unit: "cmH₂O", get: o => o.Pmean },
+    autoPEEP:    { label: "Auto-PEEP",    unit: "cmH₂O", get: o => o.autoPEEP },
+    totalPEEP:   { label: "Total PEEP",   unit: "cmH₂O", get: (o, P) => P.PEEP + o.autoPEEP },
+    drivingP:    { label: "Driving pressure", unit: "cmH₂O", get: o => o.drivingP },
+    MV:          { label: "Minute vent.", unit: "L/min", get: o => o.MV },
+    etco2:       { label: "EtCO₂",        unit: "mmHg",  get: o => o.etco2 },
+    spo2:        { label: "SpO₂",         unit: "%",     get: o => o.spo2 },
+    rateTotal:   { label: "Total rate",   unit: "/min",  get: o => o.rateTotal },
+    assistFrac:  { label: "Patient-triggered fraction", unit: "", get: o => o.assistFrac },
+    ineffective: { label: "Missed efforts (30 s)", unit: "", get: o => o.ineffective },
+    doubleTrig:  { label: "Double triggers (30 s)", unit: "", get: o => o.doubleTrig },
+    inspPawMin:  { label: "Lowest airway pressure in inspiration", unit: "cmH₂O", get: o => o.inspPawMin },
+    neuralTi:    { label: "Neural inspiratory time", unit: "s", get: o => o.neuralTi },
+    cycleDelay:  { label: "Cycle delay (vent Ti − neural Ti)", unit: "s", get: o => o.cycleDelay },
+    hr:          { label: "Heart rate",   unit: "/min",  get: o => o.hr },
+    sbp:         { label: "Systolic BP",  unit: "mmHg",  get: o => o.sbp },
+    dbp:         { label: "Diastolic BP", unit: "mmHg",  get: o => o.dbp },
+    map:         { label: "MAP",          unit: "mmHg",  get: o => o.map }
+  };
+  function registerMetric(key, def) { metrics[key] = def; }
+
+  const GAS_METRICS = new Set(["etco2", "spo2"]);
+  const OPS = ["<", "<=", ">", ">=", "between"];
+
+  function goalText(g) {
+    const m = metrics[g.metric];
+    if (g.op === "between") return `${m.label} ${g.target[0]}–${g.target[1]} ${m.unit}`;
+    const opTxt = { "<": "<", "<=": "≤", ">": ">", ">=": "≥" }[g.op];
+    return `${m.label} ${opTxt} ${g.target} ${m.unit}`;
+  }
+  function goalPass(g, v) {
+    if (v == null || isNaN(v)) return false;
+    switch (g.op) {
+      case "<":  return v <  g.target;
+      case "<=": return v <= g.target;
+      case ">":  return v >  g.target;
+      case ">=": return v >= g.target;
+      case "between": return v >= g.target[0] && v <= g.target[1];
+    }
+    return false;
+  }
+
+  /* ---------------------------------------------------------------------
+     GAS-EXCHANGE DEFAULTS (§3.2, §4.5). A scenario's `monitoring` object
+     overrides any subset of these; its presence turns the gas layer on.
+     --------------------------------------------------------------------- */
+  const MONITORING_DEFAULTS = {
+    vco2PerKg: 6, dsPerKg: 2, apparatusMl: 4, aEt: 3, tauCO2: 35,
+    shunt: 0.5, hb: 12, optPEEP: 10, maxRec: 0.6, overPEEP: 16, coPerKg: 160, tauO2: 12
+  };
+
+  /* ---------------------------------------------------------------------
+     VITALS (patient monitor values). Each value is either PROGRAMMED in the
+     scenario (a number) or comes from the PATIENT MODEL:
+       spo2, etco2:  "model" (gas-exchange layer) or a number. When the scenario
+                     has a `monitoring` block they default to "model".
+       hr, sbp, dbp: programmed baselines; `coupling` (true or an object of
+                     COUPLING_DEFAULTS overrides) adds physiologic effects from the model:
+                     hypoxemia raises HR, mean airway pressure lowers BP.
+       rhythm:       one of RHYTHMS. Non-perfusing rhythms (or perfusing:false, e.g. PEA)
+                     give no pulse: BP and SpO2 read null and the pleth goes flat.
+     HR/BP move toward their targets with a first-order lag (tauHemo).
+     --------------------------------------------------------------------- */
+  const RHYTHMS = {
+    sinus:    { label: "Sinus rhythm",             perfusing: true },
+    afib:     { label: "Atrial fibrillation",      perfusing: true },
+    vtach:    { label: "Ventricular tachycardia",  perfusing: true },
+    vfib:     { label: "Ventricular fibrillation", perfusing: false },
+    asystole: { label: "Asystole",                 perfusing: false }
+  };
+  const VITALS_DEFAULTS = { hr: 90, rhythm: "sinus", sbp: 120, dbp: 80, coupling: false };
+  const COUPLING_DEFAULTS = { hypoxSlope: 1.5, hypoxBelow: 92, mapSlope: 1.0, mapAbove: 8, tauHemo: 6 };
+  const VITAL_FIELDS = ["hr", "rhythm", "perfusing", "sbp", "dbp", "spo2", "etco2", "coupling", "alarms"];
+
+  function so2f(pao2) { const p = Math.max(1, pao2); return 1 / (1 + (23400 / (p * p * p + 150 * p))); }   // §4.4
+  function recruitF(peep, opt, mx, over) {                                                                 // §4.2
+    if (peep <= opt) return mx * (peep / opt);
+    if (peep <= over) return mx;
+    return mx * Math.max(0, 1 - (peep - over) / opt);
+  }
+
+  /* =====================================================================
+     SIMULATION
+     ===================================================================== */
+  class Simulation {
+    constructor() {
+      this.listeners = {};
+      this.P = { ...PARAM_DEFAULTS };
+      this.mech = { C: 12, R: 20 };
+      this.scenario = null;
+      this.mode = modes.VC;
+      this.mon = null;
+      this.weight = 10;
+      this._resetState();
+    }
+
+    /* ---- events: "breath" ({out, grade}), "complete" ({out, grade}), "reset" ---- */
+    on(evt, fn) { (this.listeners[evt] = this.listeners[evt] || []).push(fn); return this; }
+    emit(evt, payload) { (this.listeners[evt] || []).forEach(fn => fn(payload)); }
+
+    _resetState() {
+      Object.assign(this, {
+        t: 0, breathClock: 0, V: 0, flow: 0, paw: 0,
+        pipMax: -1e9, inspMin: 1e9, pmeanSum: 0, pmeanN: 0, vPeak: 0, vEEprev: 0,
+        prevPIP: null, prevAuto: null, stable: false, passStreak: 0, completeFired: false,
+        PaCO2: 40, EtCO2: 37, SpO2: 98, paco2Target: 40, prevEtco2: null, prevSpo2: null,
+        stageIdx: -1, stageT0: 0, hrS: 90, sbpS: 120, dbpS: 80, vitals: null,
+        pmus: 0, effortOnset: -1e9, effortNext: 0, effortOpen: null, unansweredT: [], doubleT: [],
+        durHist: [], exhHist: [], trigHist: [], stackInspMin: null, breathT0: 0, breathEffort: null, curKind: "time", cycleMarked: false
+      });
+      this.out = { PIP: null, Pplat: null, Pmean: null, deliveredVt: null, exhaledVt: null, autoPEEP: 0,
+                   drivingP: null, MV: null, IE: "–", tau: null, etco2: null, spo2: null,
+                   hr: null, sbp: null, dbp: null, map: null,
+                   rateTotal: null, assistFrac: 0, ineffective: 0, doubleTrig: 0, trigKind: "–", neuralTi: null, cycleDelay: null };
+      this.grade = null;
+    }
+
+    /* ---- scenario loading ---- */
+    load(scenario) {
+      const { errors } = validateScenario(scenario);
+      if (errors.length) throw new Error("Invalid scenario '" + (scenario && scenario.id) + "':\n - " + errors.join("\n - "));
+      this.scenario = scenario;
+      this.mode = modes[scenario.mode || "VC"];
+      this.weight = scenario.patient.weightKg || 10;
+      this.mon = scenario.monitoring ? { ...MONITORING_DEFAULTS, ...scenario.monitoring } : null;
+      this.resetSettings();
+      return this;
+    }
+
+    /** Restore initial settings and restart the run (what the Reset button does). */
+    resetSettings() {
+      const st0 = this.scenario.stages && this.scenario.stages[0];
+      this.P = { ...PARAM_DEFAULTS, ...this.scenario.initial, ...((st0 && st0.settings) || {}) };
+      this._resetState();
+      this._initStages();      // patient, vitals and gas-model state for stage 0
+      this._initGas();
+      this._computeVitals();
+      this.grade = this.evaluate();
+      this.emit("reset", {});
+    }
+
+    /* ---- stages: ordered phases of a scenario that change the patient/vitals over time ---- */
+    get stage() { const st = this.scenario && this.scenario.stages; return st && this.stageIdx >= 0 ? st[this.stageIdx] : null; }
+
+    _initStages() {
+      const sc = this.scenario;
+      this.mech = { C: sc.patient.compliance, R: sc.patient.resistance };
+      const pp = sc.patient;
+      this.effort = { ...EFFORT_DEFAULTS, peak: pp.effort || 0, rate: pp.spontRate || EFFORT_DEFAULTS.rate, ti: pp.neuralTi || EFFORT_DEFAULTS.ti };
+      this.effortTi = this.effort.ti;
+      this.effortNext = this.effort.offset;
+      this.hasEffort = !!(sc.sandbox || pp.effort > 0 || (sc.stages && sc.stages.some(s => s.patient && s.patient.effort > 0)));
+      this.vitalSpec = { ...VITALS_DEFAULTS, ...(sc.vitals || {}) };
+      this.hasVitals = !!sc.vitals || !!(sc.stages && sc.stages.some(s => s.vitals));
+      this.mon = sc.monitoring ? { ...MONITORING_DEFAULTS, ...sc.monitoring } : null;
+      this.stageIdx = -1;
+      if (sc.stages && sc.stages.length) { this._applyStageEffects(sc.stages[0]); this.stageIdx = 0; this.stageT0 = this.t; }
+      const tg = this._vitalTargets();
+      this.hrS = tg.hr; this.sbpS = tg.sbp; this.dbpS = tg.dbp;
+      this._computeVitals();
+    }
+    /** Patient / vitals / gas-model changes a stage makes (cumulative: each stage builds on the previous one). */
+    _applyStageEffects(st) {
+      if (st.vitals) Object.assign(this.vitalSpec, st.vitals);
+      if (st.monitoring && this.mon) Object.assign(this.mon, st.monitoring);
+      if (st.patient) {
+        if (st.patient.compliance != null) this.mech.C = st.patient.compliance;
+        if (st.patient.resistance != null) this.mech.R = st.patient.resistance;
+        if (st.patient.effort != null) this.effort.peak = st.patient.effort;
+        if (st.patient.spontRate != null) this.effort.rate = st.patient.spontRate;
+        if (st.patient.neuralTi != null) this.effort.ti = st.patient.neuralTi;
+      }
+    }
+    _enterStage(i, announce) { this.gotoStage(i, { announce }); }
+
+    /**
+     * Move to stage i (any direction; used for automatic advance, instructor release and late joiners).
+     * The patient state is rebuilt from the scenario plus stages 0..i, so jumping straight to stage 3 gives
+     * the same patient as stepping through. Ventilator settings:
+     *   - stepping forward one stage: the learner keeps their settings unless the stage has `settings`
+     *     ("ventilator as found"), which are applied on top;
+     *   - jumping (or opts.fromInitial): initial settings plus every stage's `settings` up to i;
+     *   - opts.keepSettings: never touch the settings (e.g. restoring a saved session).
+     */
+    gotoStage(i, opts) {
+      opts = opts || {};
+      const sc = this.scenario, stages = sc.stages || [];
+      if (!(i >= 0 && i < stages.length)) return false;
+      const step = i === this.stageIdx + 1 && !opts.fromInitial;
+      // rebuild patient from the scenario base
+      const pp = sc.patient;
+      this.mech = { C: pp.compliance, R: pp.resistance };
+      Object.assign(this.effort, { peak: pp.effort || 0, rate: pp.spontRate || EFFORT_DEFAULTS.rate, ti: pp.neuralTi || EFFORT_DEFAULTS.ti });
+      this.vitalSpec = { ...VITALS_DEFAULTS, ...(sc.vitals || {}) };
+      if (sc.monitoring) this.mon = { ...MONITORING_DEFAULTS, ...sc.monitoring };
+      for (let j = 0; j <= i; j++) this._applyStageEffects(stages[j]);
+      if (!opts.keepSettings) {
+        if (step) { if (stages[i].settings) Object.assign(this.P, stages[i].settings); }
+        else {
+          this.P = { ...PARAM_DEFAULTS, ...sc.initial };
+          for (let j = 0; j <= i; j++) if (stages[j].settings) Object.assign(this.P, stages[j].settings);
+        }
+      }
+      this.stageIdx = i; this.stageT0 = this.t;
+      // a new stage is a new challenge: grading starts again
+      this.passStreak = 0; this.completeFired = false; this.stable = false; this.prevPIP = null; this.prevAuto = null;
+      this.grade = this.evaluate();
+      if (opts.announce !== false) this.emit("stage", { index: i, stage: stages[i], count: stages.length });
+      return true;
+    }
+    advanceStage() { return this.gotoStage(this.stageIdx + 1); }
+    /** Goals in force now: the current stage's own goals if it has them, otherwise the scenario's. */
+    get goals() { const st = this.stage; return (st && st.goals) || (this.scenario && this.scenario.goals) || []; }
+    /** Ventilator controls in force now: scenario controls, with the current stage's overrides on top. */
+    get controls() { const st = this.stage; return { ...((this.scenario && this.scenario.controls) || {}), ...((st && st.controls) || {}) }; }
+
+    /** Advance to the next stage if the current stage's `until` condition is met. */
+    _checkStage(atBreath) {
+      const st = this.scenario.stages;
+      if (!st || this.stageIdx < 0 || this.stageIdx >= st.length - 1) return;
+      const u = st[this.stageIdx].until; if (!u || u === "instructor") return;   // instructor stages wait for gotoStage()
+      let done = false;
+      if (u.time != null) done = (this.t - this.stageT0) >= u.time;
+      else if (atBreath && u.metric) done = goalPass(u, metrics[u.metric].get(this.out, this.P));
+      if (done) this._enterStage(this.stageIdx + 1, true);
+    }
+
+    setParam(key, val) { this.P[key] = val; }
+
+    /** Live changes (sandbox controls, tests). Mechanics take effect on the next sub-step. */
+    setPatient(p) {
+      if (p.compliance != null) this.mech.C = p.compliance;
+      if (p.resistance != null) this.mech.R = p.resistance;
+      if (p.weightKg != null) this.weight = p.weightKg;
+      if (p.effort != null) this.effort.peak = p.effort;
+      if (p.spontRate != null) this.effort.rate = p.spontRate;
+      if (p.neuralTi != null) this.effort.ti = p.neuralTi;
+    }
+    /** Neural Ti actually used for the current effort (latched at effort onset, capped at 80 % of the effort cycle). */
+    get neuralTi() { return this.effortTi; }
+    /** Merge into the running vitals spec (same fields as scenario.vitals). */
+    setVitals(patch) { Object.assign(this.vitalSpec, patch); this.hasVitals = true; this._computeVitals(); }
+    /** Change gas-exchange parameters (no effect if the scenario has no monitoring block). */
+    setMonitoring(patch) { if (this.mon) Object.assign(this.mon, patch); }
+
+    /* ---- timing (§2.2) ---- */
+    timing() {
+      const Tcyc0 = 60 / this.P.RR, insp = this.P.Ti + this.P.Tp, Te = Math.max(0.15, Tcyc0 - insp);
+      return { Tcyc: insp + Te, Te, insp, Ti: this.P.Ti, Tp: this.P.Tp };
+    }
+
+    /* ---- one integration sub-step (§2.6) ---- */
+    step(dt) {
+      const T = this.timing(), C_L = this.mech.C / 1000, bc = this.breathClock;
+      const pm = this._pmus(); this.pmus = pm;
+      if (this.effortOpen && bc >= T.insp && pm > this.effortOpen.expPeak) this.effortOpen.expPeak = pm;   // effort available to the trigger
+      let flow;
+      if (bc < T.Ti) flow = this.mode.inspiratoryFlow(this, bc, T);
+      else if (bc < T.Ti + T.Tp) flow = 0;
+      else {                                                       // expiration (§2.4); effort slows it and can stop it
+        const net = (this.V / 1000) / C_L - pm;
+        flow = net > 0 ? -net / this.mech.R : 0;
+      }
+      this.V += flow * 1000 * dt; if (this.V < 0) this.V = 0;
+      this.flow = flow;
+      this.paw = this.P.PEEP + (this.V / 1000) / C_L + this.mech.R * flow - pm;   // equation of motion with Pmus (§2.1, §2.10)
+      if (bc < T.Ti) { if (this.paw > this.pipMax) this.pipMax = this.paw; if (this.V > this.vPeak) this.vPeak = this.V; }
+      if (bc >= INSP_MIN_SKIP && bc < T.Ti && this.paw < this.inspMin) this.inspMin = this.paw;   // flow starvation (skip trigger transient)
+      this.pmeanSum += this.paw * dt; this.pmeanN += dt;
+      if (this.mon) this._updateGas(dt);
+      this._updateVitals(dt);
+      this.breathClock += dt; this.t += dt;
+      if (this.scenario.stages) this._checkStage(false);
+
+      const bc2 = this.breathClock;
+      if (!this.cycleMarked && bc2 >= T.Ti) { this.cycleMarked = true; this.emit("cycle", { t: this.t }); }
+      let kind = null;
+      if (this.effort.peak > 0 && bc2 >= T.insp + TRIGGER_LOCKOUT && pm - (this.V / 1000) / C_L >= this.P.trig) kind = "patient";
+      else if (bc2 >= T.Tcyc) kind = "time";
+      if (kind) {
+        this._finalize(T, C_L, kind === "time" ? T.Tcyc : bc2, kind);
+        this.breathClock = kind === "time" ? bc2 - T.Tcyc : 0;
+        this.vEEprev = this.V; this.pipMax = -1e9; this.inspMin = 1e9; this.pmeanSum = 0; this.pmeanN = 0; this.vPeak = 0;
+        this.cycleMarked = false;
+        // remember which effort this breath belongs to, so cycle timing can be judged against the end of that effort
+        this.breathT0 = this.t - this.breathClock;
+        this.breathEffort = this.effortOpen ? { onset: this.effortOnset, ti: this.effortTi } : null;
+        this.emit("trigger", { kind, t: this.t });
+      }
+    }
+
+    /* ---- patient effort: Pmus(t) and bookkeeping of answered / unanswered efforts (§2.10) ---- */
+    _pmus() {
+      const e = this.effort;
+      if (!(e.peak > 0)) return 0;
+      const t = this.t;
+      if (t >= this.effortNext) {
+        this._closeEffort();
+        this.effortOnset = (t - this.effortNext > 0.05) ? t : this.effortNext;      // restarting after peak was 0
+        this.effortNext = this.effortOnset + 60 / e.rate;
+        this.effortOpen = { triggered: false, expPeak: 0 };
+        // latch the shape for this effort so live changes never cut an effort in half
+        this.effortTi = Math.max(0.1, Math.min(Math.max(e.ti, NEURAL_TI_MIN), NEURAL_TI_MAX, NEURAL_TI_MAX_DUTY * 60 / e.rate - e.relax));
+      }
+      const ts = t - this.effortOnset;
+      if (ts < 0) return 0;
+      const ti = this.effortTi;
+      if (ts < ti) return e.peak * Math.sin(0.5 * Math.PI * ts / ti);
+      if (ts > ti + e.relax) { this._closeEffort(); return 0; }
+      const z = Math.exp(-e.relax / e.relaxTau);
+      return e.peak * (Math.exp(-(ts - ti) / e.relaxTau) - z) / (1 - z);
+    }
+    _closeEffort() {
+      // "missed" = the effort peaked while the ventilator was in expiration (free to trigger) and nothing answered it
+      if (this.effortOpen && !this.effortOpen.triggered && this.effortOpen.expPeak >= 0.5 * this.effort.peak) this.unansweredT.push(this.t);
+      this.effortOpen = null;
+    }
+
+    /** Advance real time by dt seconds (caller should cap dt). onSample(sim) fires after each sub-step. */
+    advance(dt, onSample) {
+      if (!(dt > 0)) return;
+      const n = Math.max(1, Math.ceil(dt / DT_MAX)), h = dt / n;
+      this.lastStep = h;
+      for (let i = 0; i < n; i++) { this.step(h); if (onSample) onSample(this); }
+    }
+
+    /* ---- end-of-breath measurements (§2.5) ---- */
+    _finalize(T, C_L, dur, kind) {
+      const autoPEEP = (this.V / 1000) / C_L;
+      const delivered = Math.max(0, this.vPeak - this.vEEprev);
+      const exhaled = Math.max(0, this.vPeak - this.V);
+      this.durHist.push(dur); if (this.durHist.length > 4) this.durHist.shift();
+      const actualRR = 60 / (this.durHist.reduce((a, b) => a + b, 0) / this.durHist.length);   // total rate (set + patient-triggered)
+      // ventilation over the last 4 breaths (volume exhaled / time), so a stacked pair is counted correctly
+      this.exhHist.push({ exh: exhaled, dur }); if (this.exhHist.length > 4) this.exhHist.shift();
+      const sumDur = this.exhHist.reduce((a, b) => a + b.dur, 0);
+      const ventPerMin = (f) => this.exhHist.reduce((a, b) => a + f(b.exh), 0) / sumDur * 60 / 1000;   // L/min
+      // a breath cut short by a double trigger (second trigger in the same effort) was never exhaled: it is "stacked"
+      const stacked = kind === "patient" && !!this.effortOpen && this.effortOpen.triggered;
+      this.trigHist.push(this.curKind === "patient" ? 1 : 0); if (this.trigHist.length > 6) this.trigHist.shift();
+      if (kind === "patient" && this.effortOpen) {                  // answered effort; a second trigger in the same effort = double trigger
+        if (this.effortOpen.triggered) this.doubleT.push(this.t); else this.effortOpen.triggered = true;
+      }
+      const recent = a => { while (a.length && a[0] < this.t - ASYNC_WINDOW) a.shift(); return a.length; };
+      const kindOfBreath = this.curKind; this.curKind = kind;
+      const prevOut = this.out;
+      let inspMin = this.inspMin < 1e8 ? this.inspMin : null;
+      if (this.stackInspMin != null && inspMin != null) inspMin = Math.min(inspMin, this.stackInspMin);
+      this.stackInspMin = stacked ? inspMin : null;
+      this.out = {
+        PIP: this.pipMax,
+        inspPawMin: inspMin,
+        Pplat: this.P.PEEP + (this.vPeak / 1000) / C_L,
+        Pmean: this.pmeanN > 0 ? this.pmeanSum / this.pmeanN : null,
+        deliveredVt: delivered, exhaledVt: exhaled, autoPEEP,
+        drivingP: (this.vPeak / 1000) / C_L - autoPEEP,
+        MV: ventPerMin(x => x),
+        IE: ieStr({ Te: Math.max(0.01, dur - T.insp), insp: T.insp }), tau: this.mech.R * C_L,
+        rateTotal: actualRR, trigKind: kindOfBreath,
+        assistFrac: this.trigHist.reduce((a, b) => a + b, 0) / this.trigHist.length,
+        ineffective: recent(this.unansweredT), doubleTrig: recent(this.doubleT),
+        // cycle synchrony: + = ventilator still inflating after the patient stopped (delayed cycling),
+        //                  − = ventilator cycled while the patient is still inhaling (premature cycling)
+        neuralTi: this.effort.peak > 0 ? this.effortTi : null,
+        // measured from the end of the patient's neural inspiration to the end of the ventilator's inspiration,
+        // so it includes the trigger delay; falls back to vent Ti − neural Ti when the breath has no effort to pair with
+        cycleDelay: !(this.effort.peak > 0) ? null
+          : this.breathEffort ? (this.breathT0 + T.insp) - (this.breathEffort.onset + this.breathEffort.ti) : T.insp - this.effortTi,
+        etco2: this.mon ? this.vitals.etco2 : null, spo2: this.mon ? this.vitals.spo2 : null,
+        hr: this.vitals.hr, sbp: this.vitals.sbp, dbp: this.vitals.dbp, map: this.vitals.map
+      };
+      if (stacked && prevOut && prevOut.PIP != null) {    // keep showing the last complete breath; the stacked pair reports on its second breath
+        for (const k of ["PIP", "Pplat", "Pmean", "deliveredVt", "exhaledVt", "autoPEEP", "drivingP", "IE"]) this.out[k] = prevOut[k];
+      }
+      if (this.mon) {                                       // CO2 target from recent alveolar ventilation (§3.1)
+        const m = this.mon, VCO2 = m.vco2PerKg * this.weight, Vd = m.dsPerKg * this.weight + m.apparatusMl;
+        const VA = ventPerMin(x => Math.max(0, x - Vd));
+        this.paco2Target = VA > 1e-6 ? Math.min(200, 0.863 * VCO2 / VA) : 200;
+      }
+      let gasStable = true;
+      if (this.mon) {
+        gasStable = this.prevEtco2 != null && Math.abs(this.EtCO2 - this.prevEtco2) < 0.4 && Math.abs(this.SpO2 - this.prevSpo2) < 0.4;
+        this.prevEtco2 = this.EtCO2; this.prevSpo2 = this.SpO2;
+      }
+      this.stable = this.prevPIP != null && Math.abs(this.out.PIP - this.prevPIP) < 0.25 &&
+                    Math.abs(autoPEEP - (this.prevAuto || 0)) < 0.25 && gasStable;
+      this.prevPIP = this.out.PIP; this.prevAuto = autoPEEP;
+
+      this.grade = this.evaluate();
+      if (this.grade.status === "stabilizing") this.passStreak = 0;
+      else if (this.grade.allPass) this.passStreak++;
+      else this.passStreak = 0;
+      this.grade.passStreak = this.passStreak;
+      this.emit("breath", { out: this.out, grade: this.grade });
+      if (this.scenario.stages) this._checkStage(true);
+      if (this.passStreak >= 2 && !this.completeFired) {
+        this.completeFired = true;
+        this.emit("complete", { out: this.out, grade: this.grade });
+      }
+    }
+
+    /** Score the current outputs against the scenario goals. */
+    evaluate() {
+      const goals = this.goals;
+      const results = goals.map(g => {
+        const value = metrics[g.metric].get(this.out, this.P);
+        return { goal: g, value, pass: goalPass(g, value) };
+      });
+      const allPass = results.length > 0 && results.every(r => r.pass);
+      const status = !this.stable ? "stabilizing" : allPass ? "met" : "unmet";
+      return { stable: this.stable, results, allPass, status, passStreak: this.passStreak };
+    }
+
+    /* ---- gas exchange (§3, §4) ---- */
+    _spo2Target(paco2, fio2pct, peep) {
+      const m = this.mon;
+      const PAO2 = (fio2pct / 100) * 713 - paco2 / 0.8;                                  // alveolar gas equation
+      const eff = m.shunt * (1 - recruitF(peep, m.optPEEP, m.maxRec, m.overPEEP));
+      const CcO2 = 1.34 * m.hb * so2f(PAO2) + 0.003 * PAO2;
+      const VO2 = (m.vco2PerKg * this.weight) / 0.8;
+      const CO_dl = (m.coPerKg * this.weight / 1000) * 10;
+      const Cav = CO_dl > 1e-6 ? VO2 / CO_dl : 5;
+      const CaO2 = eff < 0.999 ? CcO2 - (eff / (1 - eff)) * Cav : 0;                     // venous admixture
+      return Math.max(0, Math.min(100, CaO2 / (1.34 * m.hb) * 100));
+    }
+    _updateGas(dt) {
+      const m = this.mon;
+      this.PaCO2 += (this.paco2Target - this.PaCO2) * (1 - Math.exp(-dt / m.tauCO2));
+      this.EtCO2 = Math.max(0, this.PaCO2 - m.aEt);
+      const spT = this._spo2Target(this.PaCO2, this.P.FiO2, this.P.PEEP);
+      this.SpO2 += (spT - this.SpO2) * (1 - Math.exp(-dt / m.tauO2));
+    }
+    _initGas() {
+      const m = this.mon; if (!m) return;
+      const VCO2 = m.vco2PerKg * this.weight, Vd = m.dsPerKg * this.weight + m.apparatusMl;
+      const VA = Math.max(0, this.P.Vt - Vd) * this.P.RR / 1000;
+      this.paco2Target = VA > 1e-6 ? Math.min(200, 0.863 * VCO2 / VA) : 200;
+      this.PaCO2 = this.paco2Target; this.EtCO2 = Math.max(0, this.PaCO2 - m.aEt);
+      this.SpO2 = this._spo2Target(this.PaCO2, this.P.FiO2, this.P.PEEP);
+      this.out.etco2 = this.EtCO2; this.out.spo2 = this.SpO2;
+    }
+
+    /* ---- vitals (see VITALS block above) ---- */
+    _modelSpo2() { return this.mon ? this.SpO2 : (typeof this.vitalSpec.spo2 === "number" ? this.vitalSpec.spo2 : 98); }
+    _couplingParams() {
+      const c = this.vitalSpec.coupling;
+      return c ? { ...COUPLING_DEFAULTS, ...(typeof c === "object" ? c : {}) } : null;
+    }
+    _vitalTargets() {
+      const sp = this.vitalSpec, c = this._couplingParams();
+      let hr = sp.hr, sbp = sp.sbp, dbp = sp.dbp;
+      if (c) {
+        hr += c.hypoxSlope * Math.max(0, c.hypoxBelow - this._modelSpo2());
+        const shift = c.mapSlope * Math.max(0, (this.out.Pmean || 0) - c.mapAbove);
+        sbp -= shift; dbp -= shift;
+      }
+      dbp = Math.max(10, dbp); sbp = Math.max(dbp + 5, sbp);
+      return { hr, sbp, dbp, tau: c ? c.tauHemo : COUPLING_DEFAULTS.tauHemo };
+    }
+    _updateVitals(dt) {
+      const tg = this._vitalTargets(), a = 1 - Math.exp(-dt / tg.tau);
+      this.hrS += (tg.hr - this.hrS) * a; this.sbpS += (tg.sbp - this.sbpS) * a; this.dbpS += (tg.dbp - this.dbpS) * a;
+      this._computeVitals();
+    }
+    _computeVitals() {
+      const sp = this.vitalSpec, r = RHYTHMS[sp.rhythm] || RHYTHMS.sinus;
+      const perf = sp.perfusing != null ? !!sp.perfusing : r.perfusing;
+      const useSpo2Model = sp.spo2 === "model" || (sp.spo2 == null && this.mon);
+      const useCo2Model = sp.etco2 === "model" || (sp.etco2 == null && this.mon);
+      const spo2 = useSpo2Model ? this.SpO2 : (sp.spo2 == null ? 98 : sp.spo2);
+      const etco2 = useCo2Model ? this.EtCO2 : (sp.etco2 == null ? 38 : sp.etco2);
+      const T = this.timing();
+      this.vitals = {
+        rhythm: sp.rhythm, perfusing: perf,
+        hr: sp.rhythm === "asystole" ? 0 : sp.rhythm === "vfib" ? null : this.hrS,
+        sbp: perf ? this.sbpS : null, dbp: perf ? this.dbpS : null,
+        map: perf ? this.dbpS + (this.sbpS - this.dbpS) / 3 : null,
+        spo2: perf ? spo2 : null, etco2,
+        pulse: perf ? Math.max(0.15, Math.min(1.6, (this.sbpS - this.dbpS) / 40)) : 0,
+        rr: 60 / T.Tcyc
+      };
+    }
+
+    /** Suggested scope ranges for the current settings (UI helper). */
+    suggestedScales() {
+      const P = this.P, T = this.timing();
+      const vmax = Math.max(120, Math.ceil((P.Vt * 1.5) / 50) * 50);
+      const pmax = Math.max(this.hasEffort ? 20 : 40, Math.ceil(((this.out.PIP || 0) + 6) / 10) * 10);
+      const inspPeak = this.mode.peakInspFlow ? this.mode.peakInspFlow(P, T) * 60 : 60;
+      const expPeak = (P.Vt / 1000) / (this.mech.C / 1000) / this.mech.R * 60;
+      const fmax = Math.max(60, Math.ceil(1.15 * Math.max(inspPeak, expPeak) / 30) * 30);
+      return { vmax, pmax, fmax };
+    }
+  }
+
+  function ieStr(T) { const e = T.Te / T.insp; return e >= 1 ? "1 : " + e.toFixed(1) : (1 / e).toFixed(1) + " : 1"; }
+
+  /* =====================================================================
+     SCENARIO / COURSE REGISTRIES
+     ===================================================================== */
+  const scenarios = {}, courses = {};
+  function registerScenario(sc) { scenarios[sc.id] = sc; return sc; }
+  function registerCourse(c) { courses[c.id] = c; return c; }
+
+  /** Authoring-time checks. Returns {errors:[], warnings:[]}. */
+  function validateScenario(sc) {
+    const errors = [], warnings = [];
+    if (!sc || typeof sc !== "object") return { errors: ["scenario is not an object"], warnings };
+    const need = (cond, msg) => { if (!cond) errors.push(msg); };
+    const checkNeuralTi = (pt, rate, where) => {
+      const ti = pt.neuralTi; if (ti == null) return;
+      if (!(ti >= NEURAL_TI_MIN && ti <= NEURAL_TI_MAX)) { errors.push(where + ".neuralTi must be " + NEURAL_TI_MIN + "–" + NEURAL_TI_MAX + " s"); return; }
+      const cyc = 60 / (rate || EFFORT_DEFAULTS.rate);
+      const lim = NEURAL_TI_MAX_DUTY * cyc - EFFORT_DEFAULTS.relax;
+      if (ti > lim) warnings.push(where + ".neuralTi " + ti + " s leaves no room to relax before the next effort (cycle " + cyc.toFixed(2) + " s); it will be shortened to " + lim.toFixed(2) + " s");
+    };
+    need(typeof sc.id === "string" && sc.id, "id (string) is required");
+    need(typeof sc.title === "string", "title (string) is required");
+    const mode = modes[sc.mode || "VC"];
+    need(!!mode, "unknown mode '" + sc.mode + "' (registered: " + Object.keys(modes).join(", ") + ")");
+    need(sc.patient && typeof sc.patient.compliance === "number" && sc.patient.compliance > 0, "patient.compliance must be a positive number (mL/cmH2O)");
+    need(sc.patient && typeof sc.patient.resistance === "number" && sc.patient.resistance > 0, "patient.resistance must be a positive number");
+    need(sc.initial && typeof sc.initial === "object", "initial (settings object) is required");
+    if (sc.patient) {
+      if (sc.patient.effort != null && !(sc.patient.effort >= 0 && sc.patient.effort <= 40)) errors.push("patient.effort must be 0–40 (cmH2O)");
+      if (sc.patient.spontRate != null && !(sc.patient.spontRate >= 2 && sc.patient.spontRate <= 120)) errors.push("patient.spontRate must be 2–120 (/min)");
+      checkNeuralTi(sc.patient, sc.patient.spontRate, "patient");
+    }
+    if (mode && sc.initial) {
+      mode.paramKeys.forEach(k => { if (sc.initial[k] == null && PARAM_DEFAULTS[k] == null) errors.push("initial." + k + " is missing"); });
+      Object.keys(sc.initial).forEach(k => {
+        if (!PARAMS[k]) errors.push("initial." + k + " is not a known parameter");
+        else if (!mode.paramKeys.includes(k)) warnings.push("initial." + k + " is not used by mode " + mode.id);
+        else if (PARAMS[k].min != null) {
+          const cfg = (sc.controls && sc.controls[k]) || {};
+          const lo = cfg.min != null ? cfg.min : PARAMS[k].min, hi = cfg.max != null ? cfg.max : PARAMS[k].max;
+          if (sc.initial[k] < lo || sc.initial[k] > hi) warnings.push("initial." + k + "=" + sc.initial[k] + " is outside its control range " + lo + "–" + hi);
+        }
+      });
+    }
+    const checkControls = (ctl, where) => Object.keys(ctl).forEach(k => {
+      if (!PARAMS[k]) errors.push(where + "." + k + " is not a known parameter");
+      else if (!["adjustable", "locked", "hidden"].includes(ctl[k].state)) errors.push(where + "." + k + ".state must be adjustable | locked | hidden");
+    });
+    const checkGoals = (goals, where) => goals.forEach((g, i) => {
+      const w = where + "[" + i + "]";
+      if (!metrics[g.metric]) { errors.push(w + ".metric '" + g.metric + "' is unknown"); return; }
+      if (!OPS.includes(g.op)) errors.push(w + ".op must be one of " + OPS.join(" "));
+      else if (g.op === "between") { if (!Array.isArray(g.target) || g.target.length !== 2 || g.target[0] >= g.target[1]) errors.push(w + ".target must be [low, high] for 'between'"); }
+      else if (typeof g.target !== "number") errors.push(w + ".target must be a number");
+      if (GAS_METRICS.has(g.metric) && !sc.monitoring) errors.push(w + " uses " + g.metric + " but the scenario has no 'monitoring' block");
+    });
+    const checkSettings = (set, where) => Object.keys(set).forEach(k => {
+      if (!PARAMS[k]) errors.push(where + "." + k + " is not a known parameter");
+      else if (mode && !mode.paramKeys.includes(k)) warnings.push(where + "." + k + " is not used by mode " + mode.id);
+      else if (PARAMS[k].min != null && !(set[k] >= PARAMS[k].min && set[k] <= PARAMS[k].max)) errors.push(where + "." + k + "=" + set[k] + " is outside " + PARAMS[k].min + "–" + PARAMS[k].max);
+      else if (PARAMS[k].select && !PARAMS[k].select.some(([v]) => v === set[k])) errors.push(where + "." + k + " must be one of " + PARAMS[k].select.map(([v]) => v).join(", "));
+    });
+    if (sc.controls) checkControls(sc.controls, "controls");
+    const stageGoalsEverywhere = Array.isArray(sc.stages) && sc.stages.length > 0 && sc.stages.every(st => Array.isArray(st.goals) && st.goals.length);
+    if (sc.sandbox) { if (sc.goals != null && !Array.isArray(sc.goals)) errors.push("goals must be an array"); }
+    else if (!stageGoalsEverywhere) need(Array.isArray(sc.goals) && sc.goals.length > 0, "goals (non-empty array) is required, unless every stage has its own goals");
+    if (sc.goals != null && !Array.isArray(sc.goals)) errors.push("goals must be an array");
+    checkGoals(Array.isArray(sc.goals) ? sc.goals : [], "goals");
+    /* vitals + stages */
+    const checkVitals = (v, where) => {
+      Object.keys(v).forEach(k => { if (!VITAL_FIELDS.includes(k)) errors.push(where + "." + k + " is not a known vitals field (" + VITAL_FIELDS.join(", ") + ")"); });
+      if (v.rhythm != null && !RHYTHMS[v.rhythm]) errors.push(where + ".rhythm '" + v.rhythm + "' unknown (" + Object.keys(RHYTHMS).join(", ") + ")");
+      ["hr", "sbp", "dbp"].forEach(k => { if (v[k] != null && (typeof v[k] !== "number" || v[k] < 0 || v[k] > 400)) errors.push(where + "." + k + " must be a number 0–400"); });
+      ["spo2", "etco2"].forEach(k => {
+        if (v[k] == null) return;
+        if (v[k] === "model") { if (!sc.monitoring) errors.push(where + "." + k + " is 'model' but the scenario has no 'monitoring' block"); }
+        else if (typeof v[k] !== "number") errors.push(where + "." + k + " must be a number or \"model\"");
+      });
+      if (v.sbp != null && v.dbp != null && v.sbp <= v.dbp) errors.push(where + ": sbp must be greater than dbp");
+    };
+    if (sc.vitals) checkVitals(sc.vitals, "vitals");
+    if (sc.stages != null) {
+      if (!Array.isArray(sc.stages) || !sc.stages.length) errors.push("stages must be a non-empty array");
+      else sc.stages.forEach((st, i) => {
+        const w = "stages[" + i + "]";
+        Object.keys(st).forEach(k => { if (!["name", "message", "brief", "data", "settings", "controls", "goals", "hints", "teach", "solution", "patient", "vitals", "monitoring", "until"].includes(k)) warnings.push(w + "." + k + " is not a known stage field"); });
+        if (st.vitals) checkVitals(st.vitals, w + ".vitals");
+        if (st.settings) checkSettings(st.settings, w + ".settings");
+        if (st.solution) checkSettings(st.solution, w + ".solution");
+        if (st.controls) checkControls(st.controls, w + ".controls");
+        if (st.goals != null) { if (!Array.isArray(st.goals)) errors.push(w + ".goals must be an array"); else checkGoals(st.goals, w + ".goals"); }
+        if (st.monitoring) {
+          if (!sc.monitoring) errors.push(w + ".monitoring needs a scenario-level 'monitoring' block");
+          Object.keys(st.monitoring).forEach(k => { if (!(k in MONITORING_DEFAULTS)) errors.push(w + ".monitoring." + k + " is not a known gas-model field"); else if (typeof st.monitoring[k] !== "number") errors.push(w + ".monitoring." + k + " must be a number"); });
+        }
+        if (st.brief != null && typeof st.brief !== "string") errors.push(w + ".brief must be a string");
+        if (st.data != null && !(Array.isArray(st.data) && st.data.every(d => d && typeof d.label === "string" && d.value != null))) errors.push(w + ".data must be an array of {label, value, unit?}");
+        if (st.patient) {
+          ["compliance", "resistance"].forEach(k => { if (st.patient[k] != null && !(st.patient[k] > 0)) errors.push(w + ".patient." + k + " must be positive"); });
+          if (st.patient.effort != null && !(st.patient.effort >= 0 && st.patient.effort <= 40)) errors.push(w + ".patient.effort must be 0–40");
+          if (st.patient.spontRate != null && !(st.patient.spontRate >= 2 && st.patient.spontRate <= 120)) errors.push(w + ".patient.spontRate must be 2–120");
+          checkNeuralTi(st.patient, st.patient.spontRate != null ? st.patient.spontRate : sc.patient && sc.patient.spontRate, w + ".patient");
+        }
+        const u = st.until;
+        if (u === "instructor") { if (i === sc.stages.length - 1) warnings.push(w + ".until on the last stage is never used"); }
+        else if (u) {
+          if (u.time != null) { if (!(u.time > 0)) errors.push(w + ".until.time must be > 0 (seconds)"); }
+          else if (!metrics[u.metric] || !OPS.includes(u.op)) errors.push(w + ".until needs {time} or {metric, op, target}");
+          else if (GAS_METRICS.has(u.metric) && !sc.monitoring) errors.push(w + ".until uses " + u.metric + " but the scenario has no 'monitoring' block");
+          if (i === sc.stages.length - 1) warnings.push(w + ".until on the last stage is never used");
+        } else if (i < sc.stages.length - 1) warnings.push(w + " has no 'until', so the scenario never leaves it");
+      });
+    }
+    if (!sc.sandbox) {
+      const allStages = k => Array.isArray(sc.stages) && sc.stages.length && sc.stages.every(st => st[k] && (k !== "hints" || st.hints.length));
+      if ((!Array.isArray(sc.hints) || !sc.hints.length) && !allStages("hints")) warnings.push("no hints");
+      if (!sc.teach && !allStages("teach")) warnings.push("no teach text");
+      if (!sc.solution && !(sc.stages && sc.stages.some(st => st.solution))) warnings.push("no reference 'solution' (tests cannot confirm the scenario is solvable)");
+    }
+    return { errors, warnings };
+  }
+
+  /** Run a scenario with no UI. settings are applied after load (as a learner would). */
+  function runHeadless(scenario, opts) {
+    opts = opts || {};
+    const sim = new Simulation().load(scenario);
+    Object.keys(opts.settings || {}).forEach(k => sim.setParam(k, opts.settings[k]));
+    const maxT = opts.maxSeconds || 900;
+    while (sim.t < maxT && !sim.completeFired) sim.advance(0.05);
+    return { sim, complete: sim.completeFired, t: sim.t, out: sim.out, grade: sim.grade };
+  }
+
+  /**
+   * Check every stage of a staged scenario the way a team would meet it: enter the stage (stepping forward, so
+   * "ventilator as found" settings apply), see whether it is already solved before anyone touches anything, then
+   * apply the stage's reference solution (or the scenario's) and run until the stage's goals are met.
+   */
+  function runStagedHeadless(scenario, opts) {
+    opts = opts || {};
+    const sim = new Simulation().load(scenario), stages = scenario.stages || [], res = [];
+    const maxT = opts.maxSeconds || 600, preT = opts.untouchedSeconds || 90;
+    for (let i = 0; i < stages.length; i++) {
+      if (i > 0) sim.gotoStage(i);
+      const st = stages[i], r = { index: i, name: st.name || "", graded: sim.goals.length > 0 };
+      if (r.graded) {
+        const probe = new Simulation().load(scenario);
+        if (i > 0) probe.gotoStage(i, { fromInitial: true });
+        Object.assign(probe.P, sim.P);
+        const t0 = probe.t; while (probe.t - t0 < preT && !probe.completeFired) probe.advance(0.05);
+        r.solvedUntouched = probe.completeFired;
+        const sol = st.solution || (i === 0 ? scenario.solution : null);
+        r.hasSolution = !!sol;
+        if (sol) Object.keys(sol).forEach(k => sim.setParam(k, sol[k]));
+        const t1 = sim.t; while (sim.t - t1 < maxT && !sim.completeFired) sim.advance(0.05);
+        r.solved = sim.completeFired; r.seconds = sim.t - t1;
+      } else {
+        sim.advance(Math.min(30, (st.until && st.until.time) || 10));
+      }
+      r.settings = { ...sim.P }; r.out = { ...sim.out };
+      res.push(r);
+    }
+    return res;
+  }
+
+  return {
+    SCHEMA_VERSION, runStagedHeadless, RHYTHMS, PARAMS, PARAM_DEFAULTS, MONITORING_DEFAULTS,
+    modes, metrics, scenarios, courses,
+    registerMode, registerMetric, registerScenario, registerCourse,
+    goalText, goalPass, validateScenario, runHeadless, Simulation
+  };
+});
+
+</script>
+<script>
+/* =========================================================================
+   VentWaveforms — synthetic monitor waveforms (ECG, pleth, capnogram).
+   Pure and DOM-free (browser: window.VentWaveforms, Node: require).
+   Display-only: these never feed back into the physiology.
+
+   Each generator is stateful; call next(dt, ...) once per sample.
+     EcgGenerator.next(dt, hr, rhythm)  -> millivolts (R wave ≈ 1.0)
+        also sets .beat = true on the sample where an R wave fires
+     PlethGenerator.next(dt, beat, amp) -> 0..~1.2 (0 when amp = 0)
+     CapnoGenerator.next(dt, st)        -> mmHg
+   ========================================================================= */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.VentWaveforms = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const gauss = (x, c, s) => Math.exp(-0.5 * ((x - c) / s) * ((x - c) / s));
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  /* ---------- ECG (lead II-like) ---------- */
+  class EcgGenerator {
+    constructor() {
+      this.tBeat = 0;            // time into current beat (s)
+      this.period = 0.7;         // current beat interval (s)
+      this.rFired = false;
+      this.debt = 0;
+      this.phaseT = 0;           // free-running time for fibrillatory rhythms
+      this.vf = [{ f: 4.3, p: 0 }, { f: 6.1, p: 1.3 }, { f: 7.7, p: 2.1 }];
+      this.beat = false;
+    }
+    _nextPeriod(hr, rhythm) {
+      const base = 60 / Math.max(20, hr);
+      if (rhythm === "afib") {                       // irregularly irregular, but the mean rate tracks hr:
+        const p = Math.max(0.18, Math.min(base * 1.6, base * (0.55 + 0.9 * Math.random()) + 0.7 * this.debt));
+        this.debt += base - p;                         // time "owed" to the programmed rate, paid back next beat
+        return p;
+      }
+      this.debt = 0;
+      return base;
+    }
+    next(dt, hr, rhythm) {
+      this.beat = false; this.phaseT += dt;
+      if (rhythm === "asystole") return 0.01 * Math.sin(this.phaseT * 3.1);
+      if (rhythm === "vfib") {
+        let v = 0; const env = 0.55 + 0.35 * Math.sin(this.phaseT * 0.9);
+        for (const c of this.vf) v += Math.sin(2 * Math.PI * c.f * this.phaseT + c.p + 0.6 * Math.sin(this.phaseT * 0.7));
+        return env * v / 2.2;
+      }
+      if (rhythm === "vtach") {                                   // wide, sine-like complexes, no P wave
+        const T = 60 / Math.max(60, hr), ph = (this.tBeat / T) * 2 * Math.PI;
+        this.tBeat += dt;
+        if (this.tBeat >= T) { this.tBeat -= T; }
+        if (!this.rFired && this.tBeat > T * 0.25) { this.rFired = true; this.beat = true; }
+        if (this.tBeat < T * 0.25) this.rFired = false;
+        return 0.85 * Math.sin(ph) + 0.25 * Math.sin(2 * ph + 0.5);
+      }
+      /* sinus / atrial fibrillation: P-QRS-T built from gaussians; timings scale with beat length */
+      this.tBeat += dt;
+      if (this.tBeat >= this.period) { this.tBeat -= this.period; this.period = this._nextPeriod(hr, rhythm); this.rFired = false; }
+      const k = clamp(Math.sqrt(this.period / 0.8), 0.45, 1.15), x = this.tBeat;
+      const rT = 0.19 * k;
+      if (!this.rFired && x >= rT) { this.rFired = true; this.beat = true; }
+      let v = 0;
+      if (rhythm !== "afib") v += 0.13 * gauss(x, 0.08 * k, 0.025 * k);                  // P
+      v += -0.12 * gauss(x, 0.172 * k, 0.008 * k) + 1.0 * gauss(x, rT, 0.011 * k)       // Q R
+        + -0.25 * gauss(x, 0.215 * k, 0.010 * k);                                         // S
+      v += 0.30 * gauss(x, Math.min(0.40 * k, 0.5 * this.period), 0.055 * k);            // T
+      if (rhythm === "afib") v += 0.04 * Math.sin(this.phaseT * 2 * Math.PI * 7.1) + 0.03 * Math.sin(this.phaseT * 2 * Math.PI * 11.3 + 1);
+      return v;
+    }
+  }
+
+  /* ---------- Pleth (SpO2 pulse waveform) ---------- */
+  class PlethGenerator {
+    constructor() { this.pulses = []; this.t = 0; }
+    next(dt, beat, amp) {
+      this.t += dt;
+      if (beat) this.pulses.push(this.t + 0.16);                // pulse arrives shortly after the R wave
+      while (this.pulses.length && this.t - this.pulses[0] > 0.9) this.pulses.shift();
+      if (!(amp > 0)) return 0;
+      let v = 0;
+      for (const t0 of this.pulses) {
+        const x = this.t - t0; if (x < 0) continue;
+        v += gauss(x, 0.11, 0.055) + 0.28 * gauss(x, 0.30, 0.07);   // systolic peak + dicrotic bump
+      }
+      return Math.min(1.3, 0.08 + 0.55 * amp * v);
+    }
+  }
+
+  /* ---------- Capnogram ----------
+     st = { inspiring:boolean, tExp:s since expiration began, Te:expiratory time, etco2:mmHg }
+     Phase 0 (inspiration) ≈ 0; phase I (dead space) delay; phase II rise; phase III plateau with a
+     slight upslope that ends at EtCO2. */
+  class CapnoGenerator {
+    constructor() { this.v = 0; }
+    next(dt, st) {
+      const et = Math.max(0, st.etco2 || 0);
+      let target = 0;
+      if (!st.inspiring && st.tExp > 0.10) target = et * (0.90 + 0.10 * clamp(st.tExp / Math.max(0.3, st.Te), 0, 1));
+      const tau = target > this.v ? 0.09 : 0.035;
+      this.v += (target - this.v) * (1 - Math.exp(-dt / tau));
+      return this.v;
+    }
+  }
+
+  return { EcgGenerator, PlethGenerator, CapnoGenerator };
+});
+
+</script>
+<!-- scenarios (one file each) -->
+<script>
+/* First breath: matching tidal volume */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "vcac-01-first-breath",
+  "mode": "VC",
+  "title": "First breath: matching tidal volume",
+  "difficulty": 1,
+  "desc": "A 12 kg dog is anesthetized and apneic. Set an appropriate tidal volume and rate to establish adequate ventilation. Its lung mechanics are shown.",
+  "objectives": [
+    "Deliver a tidal volume appropriate for body size (~10–15 mL/kg)",
+    "Reach an adequate minute ventilation"
+  ],
+  "patient": {
+    "label": "Canine · 12 kg · healthy lungs",
+    "compliance": 15,
+    "resistance": 10,
+    "reveal": true
+  },
+  "initial": {
+    "Vt": 60,
+    "Ti": 1,
+    "RR": 12,
+    "PEEP": 3,
+    "FiO2": 40,
+    "Tp": 0,
+    "wave": "square"
+  },
+  "controls": {
+    "Vt": {
+      "state": "adjustable",
+      "min": 20,
+      "max": 400
+    },
+    "RR": {
+      "state": "adjustable",
+      "min": 6,
+      "max": 40
+    },
+    "Ti": {
+      "state": "locked"
+    },
+    "PEEP": {
+      "state": "locked"
+    },
+    "FiO2": {
+      "state": "locked"
+    },
+    "Tp": {
+      "state": "hidden"
+    },
+    "wave": {
+      "state": "hidden"
+    }
+  },
+  "display": {
+    "showReadouts": true
+  },
+  "goals": [
+    {
+      "metric": "exhaledVt",
+      "op": "between",
+      "target": [
+        120,
+        180
+      ]
+    },
+    {
+      "metric": "MV",
+      "op": "between",
+      "target": [
+        1.5,
+        3.5
+      ]
+    }
+  ],
+  "hints": [
+    "Aim for roughly 10–15 mL/kg — for a 12 kg dog that's about 120–180 mL.",
+    "Minute ventilation = tidal volume × rate. If Vt is right but MV is low, raise the rate.",
+    "Try Vt ≈ 150 mL at a rate around 15/min."
+  ],
+  "teach": "Delivered Vt sets alveolar ventilation; Vt × rate = minute ventilation. Everything else in VC/AC builds on getting these two right.",
+  "solution": {
+    "Vt": 150,
+    "RR": 15
+  }
+});
+
+</script>
+<script>
+/* Peak vs. plateau: reading airway resistance */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "vcac-02-pip-vs-plateau",
+  "mode": "VC",
+  "title": "Peak vs. plateau: reading airway resistance",
+  "difficulty": 2,
+  "desc": "A large dog has a high peak airway pressure alarm. Tidal volume and rate are fixed by protocol. Reduce the peak pressure while keeping the plateau (alveolar) pressure in a safe range.",
+  "objectives": [
+    "Distinguish peak (PIP) from plateau pressure",
+    "Lower PIP by reducing inspiratory flow, without changing Vt"
+  ],
+  "patient": {
+    "label": "Canine · 25 kg · high airway resistance",
+    "compliance": 20,
+    "resistance": 40,
+    "reveal": true
+  },
+  "initial": {
+    "Vt": 300,
+    "Ti": 0.7,
+    "RR": 15,
+    "PEEP": 5,
+    "FiO2": 40,
+    "Tp": 0,
+    "wave": "square"
+  },
+  "controls": {
+    "Ti": {
+      "state": "adjustable"
+    },
+    "wave": {
+      "state": "adjustable"
+    },
+    "Tp": {
+      "state": "adjustable"
+    },
+    "Vt": {
+      "state": "locked"
+    },
+    "RR": {
+      "state": "locked"
+    },
+    "PEEP": {
+      "state": "locked"
+    },
+    "FiO2": {
+      "state": "hidden"
+    }
+  },
+  "display": {
+    "showReadouts": true
+  },
+  "goals": [
+    {
+      "metric": "exhaledVt",
+      "op": "between",
+      "target": [
+        285,
+        315
+      ]
+    },
+    {
+      "metric": "Pplat",
+      "op": "between",
+      "target": [
+        15,
+        22
+      ]
+    },
+    {
+      "metric": "PIP",
+      "op": "<",
+      "target": 32
+    }
+  ],
+  "hints": [
+    "Add an inspiratory pause (Tp) — the pressure drop from peak to the flat plateau is the resistive load.",
+    "Plateau depends on Vt and compliance (fixed here); PIP adds the resistive term R × flow. Lower the flow to lower PIP.",
+    "Lengthen inspiratory time to ~1.3–1.4 s, or switch to a descending ramp, to slow peak flow."
+  ],
+  "teach": "PIP − plateau = flow × resistance. A high PIP with a normal plateau points to airway resistance, not stiff lungs — you fix it by slowing flow, not by dropping Vt.",
+  "solution": {
+    "Ti": 1.35
+  }
+});
+
+</script>
+<script>
+/* Air-trapping and auto-PEEP */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "vcac-03-air-trapping",
+  "mode": "VC",
+  "title": "Air-trapping and auto-PEEP",
+  "difficulty": 3,
+  "desc": "A cat is being ventilated at a fast rate. Expiratory flow doesn't look right. Diagnose and correct the problem. The patient's mechanics are NOT given — read the scalars.",
+  "objectives": [
+    "Recognize incomplete exhalation on the flow scalar",
+    "Eliminate auto-PEEP by allowing enough expiratory time"
+  ],
+  "patient": {
+    "label": "Feline · 4.5 kg · mechanics hidden",
+    "compliance": 6,
+    "resistance": 70,
+    "reveal": false
+  },
+  "initial": {
+    "Vt": 60,
+    "Ti": 1,
+    "RR": 40,
+    "PEEP": 3,
+    "FiO2": 100,
+    "Tp": 0,
+    "wave": "square"
+  },
+  "controls": {
+    "RR": {
+      "state": "adjustable",
+      "min": 10,
+      "max": 50
+    },
+    "Ti": {
+      "state": "adjustable"
+    },
+    "wave": {
+      "state": "adjustable"
+    },
+    "Tp": {
+      "state": "adjustable"
+    },
+    "Vt": {
+      "state": "locked"
+    },
+    "PEEP": {
+      "state": "locked"
+    },
+    "FiO2": {
+      "state": "hidden"
+    }
+  },
+  "display": {
+    "showReadouts": true
+  },
+  "goals": [
+    {
+      "metric": "exhaledVt",
+      "op": "between",
+      "target": [
+        50,
+        70
+      ]
+    },
+    {
+      "metric": "autoPEEP",
+      "op": "<",
+      "target": 1
+    },
+    {
+      "metric": "PIP",
+      "op": "<",
+      "target": 40
+    }
+  ],
+  "hints": [
+    "Look at the flow scalar: does expiratory flow return to zero before the next breath begins?",
+    "This patient has a long time constant (τ = R × C). Fast rates leave too little time to exhale.",
+    "Lower the respiratory rate to lengthen expiratory time — around 20/min resolves the trapping."
+  ],
+  "teach": "When expiratory time is short relative to τ = R × C, gas is trapped and alveolar pressure stays above set PEEP (auto-PEEP). The fix is more expiratory time: lower rate or shorter Ti.",
+  "solution": {
+    "RR": 20
+  }
+});
+
+</script>
+<script>
+/* Capstone: lung-protective settings by waveform */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "vcac-04-capstone",
+  "mode": "VC",
+  "title": "Capstone: lung-protective settings by waveform",
+  "difficulty": 4,
+  "desc": "A cat has developed stiff lungs (pulmonary edema). Current settings are harming the lungs. Establish safe, lung-protective ventilation. Mechanics AND numeric readouts are hidden — you must judge everything from the scalars.",
+  "objectives": [
+    "Recognize dangerously high driving pressure from the pressure scalar",
+    "Establish a protective tidal volume while maintaining minute ventilation"
+  ],
+  "patient": {
+    "label": "Feline · 5 kg · stiff lungs · everything hidden",
+    "compliance": 5,
+    "resistance": 15,
+    "reveal": false
+  },
+  "initial": {
+    "Vt": 300,
+    "Ti": 1,
+    "RR": 15,
+    "PEEP": 5,
+    "FiO2": 100,
+    "Tp": 0,
+    "wave": "square"
+  },
+  "controls": {
+    "Vt": {
+      "state": "adjustable"
+    },
+    "Ti": {
+      "state": "adjustable"
+    },
+    "RR": {
+      "state": "adjustable"
+    },
+    "PEEP": {
+      "state": "adjustable"
+    },
+    "Tp": {
+      "state": "adjustable"
+    },
+    "wave": {
+      "state": "adjustable"
+    },
+    "FiO2": {
+      "state": "hidden"
+    }
+  },
+  "display": {
+    "showReadouts": false
+  },
+  "goals": [
+    {
+      "metric": "exhaledVt",
+      "op": "between",
+      "target": [
+        45,
+        75
+      ]
+    },
+    {
+      "metric": "Pplat",
+      "op": "<",
+      "target": 20
+    },
+    {
+      "metric": "PIP",
+      "op": "<",
+      "target": 30
+    },
+    {
+      "metric": "autoPEEP",
+      "op": "<",
+      "target": 1
+    },
+    {
+      "metric": "MV",
+      "op": ">=",
+      "target": 1.2
+    }
+  ],
+  "hints": [
+    "The pressure scalar is climbing very high each breath — the driving pressure is excessive for these stiff lungs.",
+    "Stiff lungs (low compliance) need a SMALL tidal volume. Bring Vt down substantially.",
+    "A smaller Vt lowers minute ventilation — restore it by raising the rate. Try Vt ≈ 60 mL at ~28/min."
+  ],
+  "teach": "With low compliance, a normal Vt produces a dangerous plateau pressure. Protective ventilation means small Vt (watch the plateau) and a higher rate to keep minute ventilation adequate.",
+  "solution": {
+    "Vt": 60,
+    "RR": 28
+  }
+});
+
+</script>
+<script>
+/* Advanced: oxygenation & ventilation targets */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "vcac-05-oxygenation",
+  "mode": "VC",
+  "title": "Advanced: oxygenation & ventilation targets",
+  "difficulty": 4,
+  "desc": "A cat with pulmonary edema is hypoxemic. Establish lung-protective ventilation that also corrects the CO₂ and the oxygen saturation. Watch the EtCO₂ and SpO₂ monitors — they respond over several seconds, not instantly. Mechanics are hidden.",
+  "objectives": [
+    "Balance a protective tidal volume against CO₂ clearance",
+    "Use PEEP to recruit lung and correct hypoxemia, not just FiO₂"
+  ],
+  "patient": {
+    "label": "Feline · 5 kg · pulmonary edema · mechanics hidden",
+    "compliance": 6,
+    "resistance": 25,
+    "reveal": false,
+    "weightKg": 5
+  },
+  "initial": {
+    "Vt": 120,
+    "Ti": 1,
+    "RR": 12,
+    "PEEP": 2,
+    "FiO2": 40,
+    "Tp": 0,
+    "wave": "square"
+  },
+  "controls": {
+    "Vt": {
+      "state": "adjustable",
+      "min": 20,
+      "max": 200
+    },
+    "RR": {
+      "state": "adjustable",
+      "min": 8,
+      "max": 50
+    },
+    "PEEP": {
+      "state": "adjustable",
+      "min": 0,
+      "max": 18
+    },
+    "FiO2": {
+      "state": "adjustable"
+    },
+    "Ti": {
+      "state": "adjustable"
+    },
+    "Tp": {
+      "state": "adjustable"
+    },
+    "wave": {
+      "state": "adjustable"
+    }
+  },
+  "display": {
+    "showReadouts": true
+  },
+  "monitoring": {
+    "vco2PerKg": 6,
+    "dsPerKg": 2,
+    "apparatusMl": 4,
+    "aEt": 3,
+    "tauCO2": 35,
+    "shunt": 0.5,
+    "hb": 12,
+    "optPEEP": 10,
+    "maxRec": 0.6,
+    "overPEEP": 16,
+    "coPerKg": 160,
+    "tauO2": 12
+  },
+  "vitals": {
+    "hr": 150,
+    "rhythm": "sinus",
+    "sbp": 105,
+    "dbp": 65,
+    "coupling": true
+  },
+  "goals": [
+    {
+      "metric": "exhaledVt",
+      "op": "between",
+      "target": [
+        30,
+        60
+      ]
+    },
+    {
+      "metric": "Pplat",
+      "op": "<",
+      "target": 20
+    },
+    {
+      "metric": "autoPEEP",
+      "op": "<",
+      "target": 1
+    },
+    {
+      "metric": "etco2",
+      "op": "between",
+      "target": [
+        35,
+        50
+      ]
+    },
+    {
+      "metric": "spo2",
+      "op": ">=",
+      "target": 95
+    }
+  ],
+  "hints": [
+    "Two separate problems: the tidal volume is too large for these stiff lungs (high plateau, and it blows off too much CO₂), and the patient is hypoxemic.",
+    "Fix ventilation first — a small Vt (~45 mL) protects the lung; raise the rate to bring EtCO₂ back into range.",
+    "For the SpO₂: raising FiO₂ helps only partially, because this is shunt. Add PEEP (~10) to recruit lung — but keep an eye on the plateau staying under 20."
+  ],
+  "teach": "Oxygenation and ventilation are separate problems. CO₂ is governed by alveolar ventilation — (Vt − dead space) × rate — while hypoxemia from shunt responds to PEEP recruitment far more than to FiO₂, all while plateau pressure must stay protective.",
+  "solution": {
+    "Vt": 45,
+    "RR": 20,
+    "PEEP": 10,
+    "FiO2": 50
+  }
+});
+
+</script>
+<script>
+/* Demo: patient monitor and stages. Not part of the VC/AC course; run with ?scenario=demo-monitor-stages or ?course=demos */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "demo-monitor-stages",
+  "mode": "VC",
+  "title": "Demo: monitor and staged events",
+  "difficulty": 1,
+  "desc": "A 20 kg dog under anesthesia. Fix the ventilation while the patient monitor runs through a programmed sequence of rhythms: atrial fibrillation, perfused VT, pulseless VT, and return of circulation.",
+  "objectives": [
+    "Read ECG rhythm, pleth, capnogram, SpO₂ and blood pressure together",
+    "Recognize that loss of pulse silences the pleth and BP while EtCO₂ falls"
+  ],
+  "patient": { "label": "Canine · 20 kg · healthy lungs", "compliance": 30, "resistance": 10, "reveal": true, "weightKg": 20 },
+  "initial": { "Vt": 120, "Ti": 1, "RR": 14, "PEEP": 3, "FiO2": 40, "Tp": 0, "wave": "square" },
+  "controls": {
+    "Vt": { "state": "adjustable", "min": 50, "max": 400 }, "RR": { "state": "adjustable", "min": 6, "max": 30 },
+    "Ti": { "state": "locked" }, "PEEP": { "state": "locked" }, "FiO2": { "state": "locked" },
+    "Tp": { "state": "hidden" }, "wave": { "state": "hidden" }
+  },
+  "display": { "showReadouts": true },
+  "monitoring": { "shunt": 0.1 },
+  "vitals": { "hr": 90, "rhythm": "sinus", "sbp": 120, "dbp": 75, "coupling": true },
+  "stages": [
+    { "name": "Baseline", "message": "Sinus rhythm, normal pressures. EtCO₂ is high because ventilation is inadequate.",
+      "until": { "time": 15 } },
+    { "name": "Atrial fibrillation", "message": "Irregularly irregular rhythm with no P waves. A pulse is still present.",
+      "vitals": { "rhythm": "afib", "hr": 150, "sbp": 105, "dbp": 60 }, "until": { "time": 20 } },
+    { "name": "Ventricular tachycardia, perfused", "message": "Wide complexes, fast rate, falling blood pressure.",
+      "vitals": { "rhythm": "vtach", "hr": 200, "sbp": 85, "dbp": 45 }, "until": { "time": 15 } },
+    { "name": "Pulseless VT", "message": "No pulse: the pleth goes flat, BP and SpO₂ cannot be read, and EtCO₂ falls.",
+      "vitals": { "perfusing": false, "etco2": 12 }, "until": { "time": 12 } },
+    { "name": "Return of circulation", "message": "Sinus rhythm is back. Airway resistance has risen — watch the peak pressure.",
+      "vitals": { "rhythm": "sinus", "perfusing": true, "hr": 120, "sbp": 100, "dbp": 60, "etco2": "model" },
+      "patient": { "resistance": 40 } }
+  ],
+  "goals": [ { "metric": "exhaledVt", "op": "between", "target": [180, 260] } ],
+  "hints": [
+    "A 20 kg dog needs roughly 10–13 mL/kg, so about 200–260 mL.",
+    "Raising the tidal volume also brings the EtCO₂ back down on the capnogram."
+  ],
+  "teach": "A monitor tells you whether a rhythm is perfusing. ECG shows electrical activity; the pleth, BP and EtCO₂ show whether blood is actually moving.",
+  "solution": { "Vt": 220 }
+});
+
+</script>
+<script>
+/* Sandbox: everything unlocked, no goals. For testing, exploring and demonstrating.
+   Run with ?scenario=sandbox. The "Sandbox" panel adds live patient / gas-model / monitor controls. */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "sandbox",
+  "mode": "VC",
+  "sandbox": true,
+  "title": "Sandbox",
+  "difficulty": 1,
+  "desc": "Free play. Every ventilator control is unlocked and there are no goals. Use the Sandbox panel to change the patient's lung mechanics, shunt, weight and inspiratory effort (set Effort above 0 to let the patient trigger breaths), and to set the monitor's rhythm, heart rate, blood pressure, SpO₂ and EtCO₂ while the simulation runs. Reset restores the starting values.",
+  "objectives": [],
+  "patient": { "label": "Canine · 20 kg · healthy lungs", "compliance": 30, "resistance": 10, "reveal": true, "weightKg": 20 },
+  "initial": { "Vt": 220, "Ti": 1, "RR": 14, "PEEP": 3, "FiO2": 40, "Tp": 0, "wave": "square", "trig": 2 },
+  "controls": {
+    "Vt":   { "state": "adjustable", "min": 20, "max": 800 },
+    "Ti":   { "state": "adjustable", "min": 0.3, "max": 3 },
+    "RR":   { "state": "adjustable", "min": 6, "max": 60 },
+    "PEEP": { "state": "adjustable", "min": 0, "max": 20 },
+    "FiO2": { "state": "adjustable", "min": 21, "max": 100 },
+    "Tp":   { "state": "adjustable", "min": 0, "max": 0.5 },
+    "wave": { "state": "adjustable" },
+    "trig": { "state": "adjustable", "min": 0.5, "max": 10 }
+  },
+  "display": { "showReadouts": true },
+  "monitoring": { "shunt": 0.1 },
+  "vitals": { "hr": 90, "rhythm": "sinus", "sbp": 120, "dbp": 75, "coupling": true },
+  "goals": []
+});
+
+</script>
+<script>
+/* Demo: patient effort and the ventilator trigger. Run with ?scenario=demo-trigger-sensitivity */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "demo-trigger-sensitivity",
+  "mode": "VC",
+  "title": "Demo: trigger sensitivity",
+  "difficulty": 2,
+  "desc": "A 20 kg dog is waking up and making inspiratory efforts, but the ventilator is not responding to them. Watch the patient-effort trace and the trigger markers, then adjust the trigger sensitivity so that the ventilator answers the patient's efforts.",
+  "objectives": [
+    "Recognize missed (ineffective) efforts: effort on the Pmus trace with no breath following it",
+    "Set the trigger sensitivity so the patient triggers the breaths"
+  ],
+  "patient": { "label": "Canine · 20 kg · waking up, effort 5 cmH₂O", "compliance": 30, "resistance": 10, "reveal": true, "weightKg": 20,
+               "effort": 5, "spontRate": 18 },
+  "initial": { "Vt": 220, "Ti": 1, "RR": 10, "PEEP": 3, "FiO2": 40, "Tp": 0, "wave": "square", "trig": 6 },
+  "controls": {
+    "trig": { "state": "adjustable", "min": 0.5, "max": 10 },
+    "Vt": { "state": "locked" }, "Ti": { "state": "locked" }, "RR": { "state": "locked" }, "PEEP": { "state": "locked" },
+    "FiO2": { "state": "hidden" }, "Tp": { "state": "hidden" }, "wave": { "state": "hidden" }
+  },
+  "display": { "showReadouts": true },
+  "goals": [
+    { "metric": "assistFrac", "op": ">=", "target": 0.8 },
+    { "metric": "ineffective", "op": "<", "target": 1 }
+  ],
+  "hints": [
+    "The trigger sensitivity is the pressure drop the patient must create before the ventilator starts a breath. The patient's effort here peaks at 5 cmH₂O.",
+    "If the sensitivity is higher than the effort the patient can generate, the effort is wasted and the backup rate delivers the breaths instead.",
+    "Lower the sensitivity to about 2 cmH₂O. Too low would risk the ventilator triggering on noise."
+  ],
+  "teach": "A patient triggers the ventilator only if their effort exceeds the trigger sensitivity (plus any auto-PEEP). Setting it too insensitive wastes the patient's effort; setting it too sensitive invites false triggering.",
+  "solution": { "trig": 2 }
+});
+
+</script>
+<script>
+/* Demo: neural inspiratory time and cycle asynchrony. Run with ?scenario=demo-neural-ti */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "demo-neural-ti",
+  "mode": "VC",
+  "title": "Demo: neural Ti and cycling",
+  "difficulty": 3,
+  "desc": "A 20 kg dog is breathing strongly and slowly, with long inspiratory efforts (8 cmH₂O, neural Ti 1.4 s). The ventilator delivers a small, short breath (150 mL over 0.6 s). The patient is still inhaling when it ends, so the patient triggers a second breath on top of the first. Watch the patient-effort trace against the trigger and cycle markers, then adjust the breath so it matches what the patient wants.",
+  "objectives": [
+    "Recognize premature cycling and double triggering: one patient effort, two ventilator breaths",
+    "Compare the patient's neural inspiratory time with the ventilator's inspiratory time",
+    "Set the inspiratory time so that the ventilator cycles close to the end of the patient's effort (allowing for the trigger delay)",
+    "Give enough volume that the longer, slower breath does not starve the patient of flow"
+  ],
+  "patient": { "label": "Canine · 20 kg · strong, slow efforts (8 cmH₂O, neural Ti 1.4 s)", "compliance": 30, "resistance": 10, "reveal": true, "weightKg": 20,
+               "effort": 8, "spontRate": 15, "neuralTi": 1.4 },
+  "initial": { "Vt": 150, "Ti": 0.6, "RR": 10, "PEEP": 3, "FiO2": 40, "Tp": 0, "wave": "square", "trig": 2 },
+  "controls": {
+    "Ti": { "state": "adjustable", "min": 0.4, "max": 2.5 },
+    "Vt": { "state": "adjustable", "min": 150, "max": 300 }, "RR": { "state": "locked" }, "PEEP": { "state": "locked" }, "trig": { "state": "locked" },
+    "FiO2": { "state": "hidden" }, "Tp": { "state": "hidden" }, "wave": { "state": "hidden" }
+  },
+  "display": { "showReadouts": true },
+  "goals": [
+    { "metric": "doubleTrig", "op": "<", "target": 1 },
+    { "metric": "cycleDelay", "op": "between", "target": [-0.3, 0.3] },
+    { "metric": "inspPawMin", "op": ">=", "target": 1.5 }
+  ],
+  "hints": [
+    "Look at the first breath of each pair: airway pressure barely rises, because the patient's effort grows as fast as the ventilator inflates the lung. When the breath ends, the patient is still pulling and triggers a second breath.",
+    "The second breath is delivered before the first has been exhaled, so its peak pressure is much higher and the exhaled volume is about twice the set Vt: breath stacking.",
+    "Lengthen Ti. The breath starts about 0.3 s after the patient's effort does (trigger delay), so the ventilator ends at the right moment with a Ti somewhat shorter than the neural Ti. The cycle-delay readout measures from the end of the patient's effort.",
+    "With the same small volume, a longer breath means slower flow and the patient becomes flow-starved (airway pressure falls below PEEP). Increase Vt to about 10 mL/kg as well."
+  ],
+  "teach": "Cycle synchrony matters as much as trigger synchrony. In volume control with a pressure trigger, a double trigger means the patient's effort grew during the first breath by at least that breath's elastic pressure, so the first breath looks flat or scooped and the second is stacked on top of it. When the ventilator's inspiratory time is shorter than the patient's neural inspiratory time (premature cycling), the patient is still inhaling at the end of the breath and may double trigger, stacking a second breath on top of the first before it has been exhaled. When it is much longer (delayed cycling), the patient has finished inhaling while the ventilator keeps inflating, and may fight the ventilator. Aim to end the breath close to the end of the patient's effort. In volume control, a longer Ti at the same volume means slower flow, so a patient with a strong drive can become flow-starved; the volume (or flow) has to rise as well. Even when the timing matches, a patient with a strong drive does much of the work of each volume-controlled breath, so airway pressure stays close to PEEP; pressure-targeted modes and treating the cause of the high drive are the other options.",
+  "solution": { "Ti": 1.1, "Vt": 200 }
+});
+
+</script>
+<script>
+/* Group-teaching template: a staged case released one stage at a time by the instructor.
+   Run solo with ?scenario=group-gdv (a "Next stage" button stands in for the instructor),
+   or in a live session from instructor.html. The clinical content is a template for faculty to edit. */
+VentEngine.registerScenario({
+  "schemaVersion": 1,
+  "id": "group-gdv",
+  "mode": "VC",
+  "title": "Group case: GDV laparotomy",
+  "difficulty": 3,
+  "group": true,
+  "desc": "A 30 kg dog is anaesthetized for an exploratory laparotomy for gastric dilatation–volvulus. Your team manages the ventilator through the procedure. Each stage brings new information; adjust the ventilator until the stage's targets are met, then wait for the debrief.",
+  "objectives": [
+    "Set up volume-controlled ventilation for a large dog",
+    "Recognize and manage reduced compliance from abdominal distension",
+    "Recognize air trapping when airway resistance rises",
+    "Use PEEP and FiO₂ to treat hypoxaemia from atelectasis"
+  ],
+  "patient": { "label": "Canine · 30 kg · GDV", "compliance": 45, "resistance": 8, "reveal": false, "weightKg": 30 },
+  "monitoring": { "shunt": 0.08, "vco2PerKg": 4 },
+  "vitals": { "rhythm": "sinus", "hr": 110, "sbp": 110, "dbp": 65, "spo2": "model", "etco2": "model", "coupling": true },
+  "initial": { "Vt": 450, "Ti": 1.0, "RR": 6, "PEEP": 0, "FiO2": 100, "Tp": 0, "wave": "square" },
+  "controls": {
+    "Vt": { "state": "adjustable", "min": 100, "max": 700 },
+    "RR": { "state": "adjustable", "min": 4, "max": 40 },
+    "Ti": { "state": "adjustable" },
+    "PEEP": { "state": "adjustable" },
+    "FiO2": { "state": "adjustable" },
+    "Tp": { "state": "hidden" }, "wave": { "state": "hidden" }
+  },
+  "display": { "showReadouts": true },
+  "stages": [
+    {
+      "name": "Connecting the ventilator",
+      "until": "instructor",
+      "brief": "The patient has been induced and intubated and is connected to the ventilator with the settings left from the previous patient. The abdomen is moderately distended. Set up appropriate volume-controlled ventilation.",
+      "data": [
+        { "label": "Weight", "value": "30", "unit": "kg" },
+        { "label": "Breed", "value": "Great Dane, 5 years" },
+        { "label": "PCV / TS", "value": "48 % / 62 g/L" },
+        { "label": "Lactate", "value": "4.1", "unit": "mmol/L" }
+      ],
+      "goals": [
+        { "metric": "exhaledVt", "op": "between", "target": [270, 390] },
+        { "metric": "etco2", "op": "between", "target": [35, 45] }
+      ],
+      "hints": [
+        "Start from the tidal volume: what range per kilogram is appropriate for this dog?",
+        "Once the volume is right, use the respiratory rate to bring EtCO₂ into range."
+      ],
+      "teach": "Tidal volume is chosen per kilogram first; minute ventilation (and therefore EtCO₂) is then adjusted with the rate.",
+      "solution": { "Vt": 330, "RR": 9 }
+    },
+    {
+      "name": "Abdominal distension",
+      "until": "instructor",
+      "brief": "The surgeon is exteriorizing the stomach, which is now markedly distended and pushing on the diaphragm. The anaesthetist notes that the airway pressures have risen.",
+      "patient": { "compliance": 16 },
+      "data": [ { "label": "Surgical stage", "value": "Stomach exteriorized, not yet decompressed" } ],
+      "goals": [
+        { "metric": "Pplat", "op": "<=", "target": 20 },
+        { "metric": "exhaledVt", "op": ">=", "target": 210 },
+        { "metric": "etco2", "op": "between", "target": [35, 50] }
+      ],
+      "hints": [
+        "Compare PIP and plateau pressure: has resistance or compliance changed?",
+        "Lowering the tidal volume lowers the plateau pressure; the rate has to rise to keep CO₂ in check."
+      ],
+      "teach": "When compliance falls, the same tidal volume needs more pressure. Limit plateau pressure by reducing tidal volume and compensate with rate, accepting a modest rise in CO₂.",
+      "solution": { "Vt": 240, "RR": 15, "Ti": 1.0 }
+    },
+    {
+      "name": "Bronchospasm",
+      "until": "instructor",
+      "brief": "The stomach has been decompressed and repositioned. Shortly afterwards, following an injection, the peak airway pressure climbs and the capnogram loses its plateau.",
+      "patient": { "compliance": 40, "resistance": 40 },
+      "data": [ { "label": "Auscultation", "value": "Expiratory wheezes bilaterally" } ],
+      "goals": [
+        { "metric": "autoPEEP", "op": "<", "target": 1 },
+        { "metric": "exhaledVt", "op": ">=", "target": 240 },
+        { "metric": "etco2", "op": "<=", "target": 55 }
+      ],
+      "hints": [
+        "Look at the expiratory flow: does it return to zero before the next breath?",
+        "The lungs empty slowly now. Expiration needs several time constants: lengthen expiratory time with a lower rate or a shorter Ti."
+      ],
+      "teach": "Raised airway resistance lengthens the time constant, so the lung cannot empty between breaths and gas is trapped (auto-PEEP). Give expiration more time; a higher CO₂ is an acceptable trade-off while the bronchospasm is treated.",
+      "solution": { "Vt": 300, "RR": 8, "Ti": 0.8 }
+    },
+    {
+      "name": "Hypoxaemia",
+      "brief": "The bronchospasm has resolved after treatment. During closure the SpO₂ starts to fall. An arterial blood gas has been run.",
+      "patient": { "resistance": 10 },
+      "monitoring": { "shunt": 0.5 },
+      "data": [
+        { "label": "PaO₂", "value": "68", "unit": "mmHg" },
+        { "label": "FiO₂ at sampling", "value": "1.0" },
+        { "label": "PaCO₂", "value": "48", "unit": "mmHg" }
+      ],
+      "goals": [
+        { "metric": "spo2", "op": ">=", "target": 95 },
+        { "metric": "Pplat", "op": "<=", "target": 22 },
+        { "metric": "etco2", "op": "between", "target": [35, 50] }
+      ],
+      "hints": [
+        "With FiO₂ already high, more oxygen alone may not be enough: what is causing the hypoxaemia?",
+        "Atelectatic lung can be recruited and held open with PEEP. Watch the plateau pressure as you raise it."
+      ],
+      "teach": "Shunt from atelectasis responds poorly to oxygen alone; PEEP recruits and holds open collapsed alveoli. Raise PEEP stepwise while watching plateau pressure and blood pressure.",
+      "solution": { "PEEP": 6, "Vt": 300, "RR": 12 }
+    }
+  ]
+});
+
+</script>
+<!-- courses -->
+<script>
+/* A course is just an ordered list of scenario ids. */
+VentEngine.registerCourse({
+  id: "vcac-series",
+  title: "Ventilation Trainer",
+  subtitle: "VC/AC series",
+  gated: false,        // TESTING: all scenarios selectable. Set true to unlock sequentially.
+  scenarios: [
+    "vcac-01-first-breath",
+    "vcac-02-pip-vs-plateau",
+    "vcac-03-air-trapping",
+    "vcac-04-capstone",
+    "vcac-05-oxygenation"
+  ]
+});
+
+</script>
+<script>
+VentEngine.registerCourse({
+  id: "demos", title: "Ventilation Trainer", subtitle: "demos", gated: false,
+  scenarios: ["sandbox", "demo-monitor-stages", "demo-trigger-sensitivity", "demo-neural-ti", "group-gdv"]
+});
+
+</script>
+<!-- UI -->
+<script>
+/* Scrolling-sweep waveform scope (canvas). Pure rendering: knows nothing about the engine. */
+(function () {
+  "use strict";
+  const DEFAULT_WIN = 8;   // seconds across the screen (= 200 mm at 25 mm/s)
+
+  class Scope {
+    constructor(canvas, opts) {
+      this.cv = canvas; this.ctx = canvas.getContext("2d");
+      this.min = opts.min; this.max = opts.max; this.color = opts.color;
+      this.W = canvas.width; this.H = canvas.height;
+      this.win = opts.win || DEFAULT_WIN;
+      this.lastX = 0; this.lastY = null;
+      this.reset();
+    }
+    yFor(val) { return this.H - ((val - this.min) / (this.max - this.min)) * this.H; }
+    drawGrid(x0, x1) {
+      const { ctx, H, W } = this;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip();
+      ctx.fillStyle = "#000"; ctx.fillRect(x0, 0, x1 - x0, H);
+      ctx.strokeStyle = "#161c24"; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) { const y = H * i / 4; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
+      const pps = W / this.win, step = this.win / 8;
+      for (let s = 0; s <= 8; s++) { const x = s * step * pps; if (x >= x0 - 1 && x <= x1 + 1) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } }
+      const yz = this.yFor(0); ctx.strokeStyle = "#33404f"; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x0, yz); ctx.lineTo(x1, yz); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+    push(t, val) {
+      const pps = this.W / this.win, x = (t % this.win) * pps, y = Math.max(0, Math.min(this.H, this.yFor(val)));
+      this.drawGrid(x, Math.min(this.W, x + Math.max(6, pps * 0.12)));
+      if (this.lastY != null && x >= this.lastX) {
+        this.ctx.strokeStyle = this.color; this.ctx.lineWidth = 2; this.ctx.lineJoin = "round";
+        this.ctx.beginPath(); this.ctx.moveTo(this.lastX, this.lastY); this.ctx.lineTo(x, y); this.ctx.stroke();
+      }
+      this.lastX = x; this.lastY = y;
+    }
+    /** Vertical dashed event marker at the sweep position for time t, with a short tag. */
+    mark(t, color, tag) {
+      const x = (t % this.win) * (this.W / this.win), c = this.ctx;
+      c.save(); c.strokeStyle = color; c.fillStyle = color; c.lineWidth = 1.5; c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, this.H); c.stroke(); c.setLineDash([]);
+      c.font = "bold 10px sans-serif"; if (tag) c.fillText(tag, Math.min(x + 2, this.W - 16), 11);
+      c.restore();
+    }
+    setWindow(win) { this.win = win; this.reset(); }
+    reset() { this.lastY = null; this.drawGrid(0, this.W); }
+  }
+
+  window.VentScope = Scope;
+})();
+
+</script>
+<script>
+/* Patient monitor panel: ECG, pleth, capnogram strips + HR / SpO2 / EtCO2 / BP numerics.
+   Values come from sim.vitals (engine); waveforms from VentWaveforms. Display only. */
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const W = window.VentWaveforms, Scope = window.VentScope, E = window.VentEngine;
+
+  const ALARM_DEFAULTS = { hr: [40, 220], spo2: [90, 100], etco2: [25, 60], map: [60, 200] };
+  const scopes = {
+    ecg:   new Scope($("cEcg"),   { min: -1.3, max: 1.5, color: "#4be07a" }),
+    pleth: new Scope($("cPleth"), { min: 0,    max: 1.4, color: "#4ab8ff" }),
+    capno: new Scope($("cCapno"), { min: 0,    max: 60,  color: "#e8e24b", win: 16 })
+  };
+  /* Sweep speeds: the ECG/pleth sweep is 8 s across (25 mm/s). The capnogram runs slower, as on
+     multiparameter monitors: 12.5 mm/s = 16 s across, 6.25 mm/s = 32 s across. */
+  const CAPNO_WIN = { "12.5": 16, "6.25": 32 };
+  let capnoSpeed = "12.5";
+  const speedBtn = $("capnoSpeed");
+  if (speedBtn) speedBtn.onclick = () => {
+    capnoSpeed = capnoSpeed === "12.5" ? "6.25" : "12.5";
+    speedBtn.textContent = capnoSpeed + " mm/s";
+    scopes.capno.setWindow(CAPNO_WIN[capnoSpeed]);
+  };
+  let gens = null, active = false;
+
+  function newGens() { return { ecg: new W.EcgGenerator(), pleth: new W.PlethGenerator(), capno: new W.CapnoGenerator() }; }
+
+  function load(sim) {
+    active = !!sim.hasVitals;
+    $("patientMonitor").style.display = active ? "grid" : "none";
+    gens = newGens();
+    Object.values(scopes).forEach(s => s.reset());
+  }
+  function reset() { gens = newGens(); Object.values(scopes).forEach(s => s.reset()); }
+
+  /** Called once per integration sub-step (≈250 Hz). */
+  function sample(sim) {
+    if (!active) return;
+    const v = sim.vitals, dt = sim.lastStep, T = sim.timing();
+    const insp = sim.breathClock < T.Ti + T.Tp, tExp = sim.breathClock - (T.Ti + T.Tp);
+    const ecg = gens.ecg.next(dt, v.hr || 60, v.rhythm);
+    const pl = gens.pleth.next(dt, gens.ecg.beat, v.pulse);
+    const co = gens.capno.next(dt, { inspiring: insp, tExp, Te: T.Te, etco2: v.etco2 });
+    scopes.ecg.push(sim.t, ecg); scopes.pleth.push(sim.t, pl); scopes.capno.push(sim.t, co);
+  }
+
+  const fmt = (x, d) => x == null ? "--" : x.toFixed(d || 0);
+  const outside = (x, [lo, hi]) => x != null && (x < lo || x > hi);
+
+  /** Called every animation frame. */
+  function refresh(sim) {
+    if (!active) return;
+    const v = sim.vitals, al = { ...ALARM_DEFAULTS, ...(sim.vitalSpec.alarms || {}) };
+    $("pmHr").textContent = fmt(v.hr);
+    $("pmSpo2").textContent = fmt(v.spo2);
+    $("pmEtco2").textContent = fmt(v.etco2);
+    $("pmRr").textContent = fmt(v.rr);
+    $("pmBp").textContent = v.sbp == null ? "--/--" : fmt(v.sbp) + "/" + fmt(v.dbp);
+    $("pmMap").textContent = fmt(v.map);
+    $("pmRhythm").textContent = (E.RHYTHMS[v.rhythm] || {}).label || v.rhythm;
+    $("pmPulseNote").style.display = v.perfusing ? "none" : "block";
+    $("tileHr").classList.toggle("alarm", outside(v.hr, al.hr) || v.rhythm === "vfib" || v.rhythm === "asystole" || v.rhythm === "vtach");
+    $("tileSpo2").classList.toggle("alarm", v.spo2 == null || outside(v.spo2, al.spo2));
+    $("tileEtco2").classList.toggle("alarm", outside(v.etco2, al.etco2));
+    $("tileBp").classList.toggle("alarm", v.map == null || outside(v.map, al.map));
+    scopes.capno.max = Math.max(50, Math.ceil((v.etco2 || 0) * 1.3 / 10) * 10);
+  }
+
+  window.VentMonitorUI = { load, reset, sample, refresh };
+})();
+
+</script>
+<script>
+/* Trainer UI controller: wires a VentEngine.Simulation to the page.
+
+   URL options
+     ?scenario=<id>   run one scenario on its own (no course bar, no "next")
+     ?course=<id>     run a registered course (default: first registered)
+     ?gated=1|0       force sequential unlocking on/off (default: course.gated)
+     ?dev=1           show the scenario lab (paste/validate/run scenario JSON)
+     ?join=<code>     join a group session (handled by js/session/learner.js)
+
+   window.VentApp is the small API the group-session layer uses (load a scenario at a stage, freeze,
+   listen for the team's setting changes).
+*/
+(function () {
+  "use strict";
+  const E = window.VentEngine, $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+
+  const sim = new E.Simulation();
+  const scopes = {
+    P: new window.VentScope($("cP"), { min: 0, max: 40, color: "#ffd24a" }),
+    F: new window.VentScope($("cF"), { min: -60, max: 60, color: "#4be0c8" }),
+    V: new window.VentScope($("cV"), { min: 0, max: 600, color: "#ff7ac2" }),
+    M: new window.VentScope($("cM"), { min: 0, max: 10, color: "#ffa94d" })
+  };
+
+  /* ---- which scenarios / course are we running? ---- */
+  const singleId = qs.get("scenario");
+  const course = E.courses[qs.get("course")] || Object.values(E.courses)[0];
+  const gated = qs.has("gated") ? qs.get("gated") === "1" : !!(course && course.gated);
+  let list = singleId ? [singleId] : (course ? course.scenarios.slice() : Object.keys(E.scenarios));
+  if (!singleId) list = list.filter(id => !(E.scenarios[id] || {}).sandbox);   // sandbox is reached via the nav link
+  let current = null;           // current scenario object
+  let goalEls = [], hintIdx = 0, showReadouts = true;
+
+  let completed = {};
+  try { completed = JSON.parse(localStorage.getItem("ventTrainerProgress") || "{}"); } catch (e) { completed = {}; }
+  const saveProgress = () => { try { localStorage.setItem("ventTrainerProgress", JSON.stringify(completed)); } catch (e) {} };
+  const isUnlocked = i => !gated || i === 0 || !!completed[list[i - 1]];
+
+  /* =========== rendering helpers =========== */
+  function buildControls(sc) {
+    const box = $("controls"); box.innerHTML = "";
+    sim.mode.paramKeys.forEach(key => {
+      const def = E.PARAMS[key];
+      let cfg = sim.controls[key] || { state: def.optional ? "hidden" : "locked" };
+      if (frozen && cfg.state === "adjustable") cfg = { ...cfg, state: "locked" };
+      if (cfg.state === "hidden") return;
+      const row = document.createElement("div");
+      row.className = "row" + (cfg.state === "locked" ? " locked" : "");
+      const lab = document.createElement("label"); lab.textContent = def.label; row.appendChild(lab);
+      if (def.select) {
+        const seg = document.createElement("div"); seg.className = "seg";
+        def.select.forEach(([val, txt]) => {
+          const b = document.createElement("button"); b.textContent = txt;
+          b.className = sim.P[key] === val ? "on" : ""; b.disabled = cfg.state === "locked";
+          b.onclick = () => {
+            if (cfg.state === "locked") return;
+            userSet(key, val);
+            seg.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+            updateScales();
+          };
+          seg.appendChild(b);
+        });
+        row.appendChild(seg);
+      } else {
+        const inp = document.createElement("input"); inp.type = "range";
+        inp.min = cfg.min != null ? cfg.min : def.min; inp.max = cfg.max != null ? cfg.max : def.max;
+        inp.step = def.step; inp.value = sim.P[key]; inp.disabled = cfg.state === "locked";
+        const num = document.createElement("div"); num.className = "num";
+        const span = document.createElement("span"); span.textContent = def.fmt(sim.P[key]);
+        num.appendChild(span); num.appendChild(document.createElement("br"));
+        const u = document.createElement("small"); u.textContent = def.unit; num.appendChild(u);
+        inp.oninput = () => { const v = parseFloat(inp.value); userSet(key, v); span.textContent = def.fmt(v); updateScales(); };
+        row.appendChild(inp); row.appendChild(num);
+        if (cfg.state === "locked") { const lk = document.createElement("span"); lk.className = "lockicon"; lk.textContent = "🔒"; row.appendChild(lk); }
+      }
+      box.appendChild(row);
+    });
+  }
+
+  function buildPatient(sc) {
+    const b = $("patientBody"), p = { ...sc.patient, compliance: sim.mech.C, resistance: sim.mech.R };
+    if (p.reveal) {
+      b.innerHTML = `<div style="font-size:12.5px;color:var(--ink);margin-bottom:8px">${p.label || ""}</div>` +
+        `<div class="row" style="margin-bottom:6px"><label>Compliance</label><div class="num" style="flex:1;text-align:left">` +
+        `<b>${p.compliance}</b> <small>mL/cmH₂O</small></div></div>` +
+        `<div class="row"><label>Resistance</label><div class="num" style="flex:1;text-align:left">` +
+        `<b>${p.resistance}</b> <small>cmH₂O/L/s</small></div></div>`;
+    } else {
+      b.innerHTML = `<div style="font-size:12.5px;color:var(--ink);margin-bottom:6px">${p.label || ""}</div>` +
+        `<div style="font-size:12px;color:var(--muted)">Compliance and resistance are hidden — infer them from the scalars.</div>`;
+    }
+  }
+
+  /* ---- the team's own setting changes: applied at once, reported (debounced) to listeners ---- */
+  const changeListeners = [], pendingChange = {};
+  function userSet(key, val) {
+    const from = sim.P[key];
+    sim.setParam(key, val);
+    const pc = pendingChange[key] || (pendingChange[key] = { from });
+    clearTimeout(pc.timer);
+    pc.timer = setTimeout(() => {
+      delete pendingChange[key];
+      if (pc.from !== sim.P[key]) changeListeners.forEach(fn => fn({ key, from: pc.from, to: sim.P[key], t: sim.t, stage: sim.stageIdx }));
+    }, 700);
+  }
+
+  const staged = () => !!(current && current.stages && current.stages.length);
+  const curHints = () => (sim.stage && sim.stage.hints) || current.hints || [];
+  const curTeach = () => (sim.stage && sim.stage.teach) || current.teach || "";
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  /** Stage brief: paragraphs separated by blank lines, **bold**, lines starting with "- " as bullets. */
+  function briefHtml(t) {
+    return esc(t).split(/\n\s*\n/).map(par => {
+      const lines = par.split("\n");
+      if (lines.every(l => /^\s*- /.test(l))) return "<ul>" + lines.map(l => "<li>" + l.replace(/^\s*- /, "") + "</li>").join("") + "</ul>";
+      return "<p>" + par.replace(/\n/g, "<br>") + "</p>";
+    }).join("").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  }
+  function buildCase(flash) {
+    const st = sim.stage, box = $("casePanel");
+    box.style.display = st && (st.brief || st.data) ? "block" : "none";    // stages without case text keep the one-line stage bar
+    if (!st) return;
+    $("caseStage").textContent = "Stage " + (sim.stageIdx + 1) + " of " + current.stages.length;
+    $("caseName").textContent = st.name || "";
+    $("caseBrief").innerHTML = st.brief ? briefHtml(st.brief) : "";
+    $("caseData").innerHTML = (st.data || []).map(d => `<tr><td>${esc(d.label)}</td><td class="v">${esc(d.value)}${d.unit ? " " + esc(d.unit) : ""}</td></tr>`).join("");
+    if (flash) { box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 2500); }
+  }
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove("show"), 4000); }
+
+  function buildGoals() {
+    const box = $("goals"); box.innerHTML = ""; goalEls = [];
+    sim.goals.forEach(g => {
+      const el = document.createElement("div"); el.className = "g";
+      const mark = document.createElement("div"); mark.className = "mark";
+      const txt = document.createElement("div"); txt.className = "txt"; txt.textContent = E.goalText(g);
+      const curv = document.createElement("div"); curv.className = "cur";
+      el.appendChild(mark); el.appendChild(txt); el.appendChild(curv); box.appendChild(el);
+      goalEls.push({ el, mark, curv });
+    });
+  }
+
+  /** Raise a scope's top if the trace would clip (e.g. stacked breaths). The raised top holds until a setting changes or reset. */
+  const scaleFloor = { P: 0, V: 0 };
+  function grow(scope, v, step, labelId, key) {
+    if (v <= scope.max) return;
+    scope.max = scaleFloor[key] = Math.ceil(v * 1.15 / step) * step; $(labelId).textContent = scope.max;
+  }
+  function updateScales(keepGrown) {
+    if (!keepGrown) { scaleFloor.P = 0; scaleFloor.V = 0; }
+    const s = sim.suggestedScales(), vmax = Math.max(s.vmax, scaleFloor.V), pmax = Math.max(s.pmax, scaleFloor.P);
+    scopes.V.max = vmax; $("vTop").textContent = vmax;
+    scopes.P.max = pmax; $("pTop").textContent = pmax;
+    scopes.F.max = s.fmax; scopes.F.min = -s.fmax; $("fTop").textContent = "±" + s.fmax;
+    scopes.P.min = sim.hasEffort ? -10 : 0;                      // effort can pull airway pressure below zero
+    scopes.M.max = Math.max(10, Math.ceil(sim.effort.peak * 1.3 / 5) * 5); $("mTop").textContent = scopes.M.max;
+  }
+
+  function refreshMonitors() {
+    if (!sim.mon || sim.hasVitals) return;
+    $("monEtco2").textContent = sim.EtCO2.toFixed(0);
+    $("monSpo2").textContent = sim.SpO2.toFixed(0);
+    $("monSpo2Box").classList.toggle("alarm", sim.SpO2 < 90);
+    $("monCo2Box").classList.toggle("alarm", sim.EtCO2 > 60 || sim.EtCO2 < 25);
+  }
+
+  function renderTabs() {
+    const bar = $("coursebar");
+    bar.classList.toggle("single", !!singleId);
+    bar.querySelector(".brand").innerHTML =
+      (singleId ? "Ventilation Trainer" : (course ? course.title : "Ventilation Trainer")) +
+      (course && course.subtitle && !singleId ? ` <small>· ${course.subtitle}</small>` : "");
+    bar.querySelectorAll(".tab").forEach(t => t.remove());
+    list.forEach((id, i) => {
+      const sc = E.scenarios[id]; if (!sc) return;
+      if (sc.sandbox && !singleId) return;       // reached through the nav link instead
+      const t = document.createElement("div"), unlocked = isUnlocked(i), done = !!completed[id];
+      t.className = "tab" + (id === (current && current.id) ? " active" : "") + (done ? " done pass" : "") + (unlocked ? "" : " locked");
+      t.innerHTML = `<span class="n">${done ? "" : i + 1}</span><span>${sc.title.split(":")[0]}</span>`;
+      if (unlocked) t.onclick = () => load(id);
+      bar.appendChild(t);
+    });
+    // navigation between the course and the sandbox / single-scenario views
+    let nav = bar.querySelector(".navlink");
+    if (!nav) { nav = document.createElement("a"); nav.className = "navlink"; }
+    if (singleId) { nav.textContent = "← All scenarios"; nav.href = location.pathname; nav.style.display = ""; }
+    else if (E.scenarios.sandbox) { nav.textContent = "Sandbox →"; nav.href = "?scenario=sandbox"; nav.style.display = ""; }
+    else nav.style.display = "none";
+    bar.appendChild(nav);
+  }
+
+  /* ---- sandbox: live patient / gas-model / monitor controls ---- */
+  function sbSlider(box, label, unit, min, max, step, value, onInput) {
+    const row = document.createElement("div"); row.className = "row";
+    const lab = document.createElement("label"); lab.textContent = label;
+    const inp = document.createElement("input"); inp.type = "range"; inp.min = min; inp.max = max; inp.step = step; inp.value = value;
+    const num = document.createElement("div"); num.className = "num";
+    const span = document.createElement("span"); span.textContent = value;
+    const u = document.createElement("small"); u.textContent = unit;
+    num.appendChild(span); num.appendChild(document.createElement("br")); num.appendChild(u);
+    inp.oninput = () => { const v = parseFloat(inp.value); span.textContent = v; onInput(v); };
+    row.appendChild(lab); row.appendChild(inp); row.appendChild(num); box.appendChild(row);
+    return { inp, span };
+  }
+  function sbCheck(box, label, checked, onChange, withSlider) {
+    const wrap = document.createElement("div"); wrap.className = "chk";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = checked;
+    const lab = document.createElement("span"); lab.textContent = label;
+    wrap.appendChild(cb); wrap.appendChild(lab);
+    cb.onchange = () => onChange(cb.checked);
+    box.appendChild(wrap); return { cb, wrap };
+  }
+  function sbHeading(box, t) { const h = document.createElement("h3"); h.textContent = t; box.appendChild(h); }
+
+  function buildSandbox(sc) {
+    const panel = $("sandboxPanel"), box = $("sandboxBody");
+    panel.style.display = sc.sandbox ? "block" : "none";
+    box.innerHTML = ""; if (!sc.sandbox) return;
+    const sp = sim.vitalSpec;
+
+    sbHeading(box, "Patient");
+    sbSlider(box, "Compliance", "mL/cmH₂O", 2, 100, 1, sim.mech.C, v => sim.setPatient({ compliance: v }));
+    sbSlider(box, "Resistance", "cmH₂O/L/s", 2, 150, 1, sim.mech.R, v => sim.setPatient({ resistance: v }));
+    sbSlider(box, "Weight", "kg", 1, 60, 1, sim.weight, v => sim.setPatient({ weightKg: v }));
+    if (sim.mon) sbSlider(box, "Shunt", "%", 0, 60, 1, Math.round(sim.mon.shunt * 100), v => sim.setMonitoring({ shunt: v / 100 }));
+    sbHeading(box, "Patient effort");
+    sbSlider(box, "Effort", "cmH₂O", 0, 20, 0.5, sim.effort.peak, v => { sim.setPatient({ effort: v }); updateScales(); });
+    sbSlider(box, "Patient rate", "/min", 4, 60, 1, sim.effort.rate, v => sim.setPatient({ spontRate: v }));
+    sbSlider(box, "Neural Ti", "s", 0.2, 3, 0.1, sim.effort.ti, v => sim.setPatient({ neuralTi: v }));
+
+    sbHeading(box, "Monitor");
+    const rrow = document.createElement("div"); rrow.className = "row";
+    const rl = document.createElement("label"); rl.textContent = "Rhythm";
+    const sel = document.createElement("select"); sel.style.flex = "1 1 auto";
+    Object.keys(E.RHYTHMS).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = E.RHYTHMS[k].label; sel.appendChild(o); });
+    sel.value = sp.rhythm; sel.onchange = () => sim.setVitals({ rhythm: sel.value });
+    rrow.appendChild(rl); rrow.appendChild(sel); box.appendChild(rrow);
+    sbSlider(box, "Heart rate", "/min", 20, 300, 1, Math.round(sp.hr), v => sim.setVitals({ hr: v }));
+    sbSlider(box, "Systolic", "mmHg", 40, 220, 1, Math.round(sp.sbp), v => sim.setVitals({ sbp: v }));
+    sbSlider(box, "Diastolic", "mmHg", 20, 140, 1, Math.round(sp.dbp), v => sim.setVitals({ dbp: v }));
+    sbCheck(box, "Couple HR / BP to the patient model", !!sp.coupling, on => sim.setVitals({ coupling: on }));
+    sbCheck(box, "No pulse (PEA)", sp.perfusing === false, on => sim.setVitals({ perfusing: on ? false : null }));
+
+    sbHeading(box, "Override model values");
+    [["spo2", "Force SpO₂", "%", 40, 100, 98], ["etco2", "Force EtCO₂", "mmHg", 0, 100, 38]].forEach(([key, label, unit, lo, hi, def]) => {
+      const forced = typeof sp[key] === "number";
+      const s = sbSlider(box, label.replace("Force ", ""), unit, lo, hi, 1, forced ? sp[key] : def, v => { if (cb.cb.checked) sim.setVitals({ [key]: v }); });
+      const cb = sbCheck(box, label + " instead of the model", forced, on => sim.setVitals({ [key]: on ? parseFloat(s.inp.value) : (sim.mon ? "model" : def) }));
+    });
+  }
+
+  function showStage(announce) {
+    const st = sim.stage, bar = $("stageBar");
+    if (!st || st.brief || st.data) { bar.style.display = "none"; return; }   // staged cases show the case panel instead
+    bar.style.display = "block";
+    $("stageName").textContent = "Stage " + (sim.stageIdx + 1) + "/" + current.stages.length + " · " + (st.name || "");
+    $("stageMsg").textContent = st.message || "";
+    if (announce) { bar.style.borderLeftColor = "var(--p)"; setTimeout(() => { bar.style.borderLeftColor = ""; }, 2500); }
+  }
+
+  /* =========== engine events =========== */
+  sim.on("trigger", ({ kind, t }) => {
+    if (!sim.hasEffort) return;
+    const col = kind === "patient" ? "#5cc8ff" : "#9aa7b4", tag = kind === "patient" ? "T" : "Tt";
+    scopes.P.mark(t, col, tag); scopes.F.mark(t, col);
+  });
+  sim.on("cycle", ({ t }) => { if (sim.hasEffort) { scopes.P.mark(t, "#ff9a6b", "C"); scopes.F.mark(t, "#ff9a6b"); } });
+  let stageEntryP = null, session = null, frozen = false;
+  sim.on("stage", ({ index, stage }) => {
+    stageEntryP = { ...sim.P };
+    showStage(true); buildPatient(current); buildCase(true); buildControls(current); buildGoals();
+    hintIdx = 0; $("hints").innerHTML = ""; $("hintBtn").textContent = "Show a hint";
+    $("banner").classList.remove("show"); $("stageNextBtn").style.display = "none"; $("waitNote").style.display = "none";
+    $("status").textContent = ""; updateScales();
+    if (staged()) {
+      toast("Stage " + (index + 1) + ": " + (stage.name || "new information"));
+      if (document.body.dataset.mtab !== "case") $("caseDot").classList.add("on");
+    }
+  });
+  sim.on("breath", ({ out, grade }) => {
+    if (showReadouts) {
+      const f = (v, d) => v != null ? v.toFixed(d) : "–";
+      $("roPIP").textContent = f(out.PIP, 0);
+      $("roPplat").textContent = f(out.Pplat, 0);
+      $("roPmean").textContent = f(out.Pmean, 0);
+      $("roVt").textContent = f(out.exhaledVt, 0);
+      $("roMV").textContent = f(out.MV, 2);
+      $("roIE").textContent = out.IE;
+      $("roTau").textContent = f(out.tau, 2);
+      const tp = sim.P.PEEP + out.autoPEEP;
+      $("roPEEP").textContent = tp.toFixed(0) + (out.autoPEEP > 0.5 ? " (" + out.autoPEEP.toFixed(0) + " auto)" : "");
+      $("roPeepBox").classList.toggle("alert", out.autoPEEP > 1);
+      if (sim.hasEffort) {
+        $("roRRt").textContent = f(out.rateTotal, 0);
+        $("roAssist").textContent = (out.assistFrac * 100).toFixed(0);
+        $("roMiss").textContent = out.ineffective; $("roMissBox").classList.toggle("alert", out.ineffective > 0);
+        $("roDbl").textContent = out.doubleTrig;  $("roDblBox").classList.toggle("alert", out.doubleTrig > 0);
+        const sync = out.cycleDelay;
+        const ventTi = sim.timing().insp;
+        $("roNti").textContent = out.neuralTi == null ? "–" : out.neuralTi.toFixed(1) + " / " + ventTi.toFixed(1);
+        $("roNtiSync").textContent = sync == null ? "" : Math.abs(sync) < 0.05 ? "· in sync" : "· ends " + Math.abs(sync).toFixed(1) + " s " + (sync < 0 ? "early" : "late");
+        $("roNtiBox").classList.toggle("alert", sync != null && Math.abs(sync) > 0.3);
+      }
+    }
+    grade.results.forEach((r, i) => {
+      const ge = goalEls[i]; if (!ge) return;
+      ge.el.classList.toggle("pass", r.pass && grade.stable);
+      ge.el.classList.toggle("fail", !r.pass && grade.stable);
+      ge.mark.textContent = grade.stable ? (r.pass ? "✓" : "✕") : "";
+      ge.curv.textContent = showReadouts && r.value != null ? Math.round(r.value * 100) / 100 : "";
+    });
+    const st = $("status");
+    if (grade.status === "stabilizing") { st.className = "status stab"; st.textContent = "stabilizing…"; }
+    else if (grade.allPass) { st.className = "status win"; st.textContent = "All targets met — hold steady…"; }
+    else { st.className = "status"; st.textContent = "Adjust settings to meet the targets."; }
+    updateScales(true);
+  });
+
+  sim.on("complete", ({ out }) => {
+    const id = current.id;
+    if (staged()) {
+      const last = sim.stageIdx >= current.stages.length - 1;
+      $("bannerTitle").textContent = last ? "Case complete ✓" : "Stage " + (sim.stageIdx + 1) + " complete ✓";
+      $("banner").classList.add("show"); $("bannerTeach").textContent = " " + curTeach();
+      const instr = sim.stage && sim.stage.until === "instructor";
+      if (!last && instr && !session) { $("stageNextBtn").style.display = "block"; }
+      if (!last && instr && session) { $("waitNote").style.display = "block"; }
+      if (last) { completed[id] = true; saveProgress(); renderTabs(); showNext(); }
+      return;
+    }
+    showNext();
+    if (completed[id]) return;
+    completed[id] = true; saveProgress();
+    $("banner").classList.add("show"); $("bannerTeach").textContent = " " + (current.teach || "");
+    renderTabs();
+    try { window.parent.postMessage({ type: "scenarioComplete", id, settings: { ...sim.P }, outcomes: { ...out } }, "*"); } catch (e) {}
+    console.log("scenarioComplete", id, { ...sim.P }, { ...out });
+  });
+
+  sim.on("reset", () => {
+    Object.values(scopes).forEach(s => s.reset());
+    refreshMonitors(); updateScales(); window.VentMonitorUI.reset(); showStage(false); buildPatient(current); buildCase(false);
+    stageEntryP = { ...sim.P };
+    goalEls.forEach(ge => { ge.el.classList.remove("pass", "fail"); ge.mark.textContent = ""; ge.curv.textContent = ""; });
+    $("status").textContent = "";
+  });
+
+  function showNext() {
+    const btn = $("nextBtn"), i = list.indexOf(current.id);
+    if (singleId || list.length < 2) { btn.style.display = "none"; return; }
+    btn.style.display = "block";
+    if (i < list.length - 1) { btn.textContent = "Next scenario →"; btn.onclick = () => load(list[i + 1]); }
+    else { btn.textContent = "🎉 Series complete — restart"; btn.onclick = () => load(list[0]); }
+  }
+
+  /* =========== load a scenario =========== */
+  function load(id) {
+    current = E.scenarios[id];
+    sim.load(current);
+    showReadouts = !current.display || current.display.showReadouts !== false;
+    hintIdx = 0; $("hints").innerHTML = ""; $("hintBtn").textContent = "Show a hint";
+    $("scTitle").textContent = current.title;
+    $("scDesc").textContent = current.desc || "";
+    const dd = $("scDiff"); dd.innerHTML = "";
+    for (let k = 1; k <= 4; k++) { const d = document.createElement("span"); d.className = "dot" + (k <= (current.difficulty || 1) ? " on" : ""); dd.appendChild(d); }
+    const ob = $("scObj"); ob.innerHTML = "";
+    (current.objectives || []).forEach(o => { const li = document.createElement("li"); li.textContent = o; ob.appendChild(li); });
+    $("modeTitle").textContent = sim.mode.label;
+    buildPatient(current); buildControls(current); buildGoals(); buildSandbox(current); buildCase(false);
+    stageEntryP = { ...sim.P };
+    $("stageNextBtn").style.display = "none"; $("waitNote").style.display = "none"; $("bannerTitle").textContent = "Scenario complete ✓";
+    $("scopeM").style.display = sim.hasEffort ? "block" : "none";
+    document.querySelectorAll(".effortro").forEach(el => { el.style.display = sim.hasEffort ? "" : "none"; });
+    const sb = !!current.sandbox;
+    $("patientPanel").style.display = sb ? "none" : "block";
+    $("gradingPanel").style.display = sb ? "none" : "block";
+    $("hintBtn").style.display = sb ? "none" : "block";
+    document.querySelector(".btns").style.gridTemplateColumns = sb ? "1fr" : "";
+    $("readoutWrap").style.display = showReadouts ? "block" : "none";
+    $("readoutHidden").style.display = showReadouts ? "none" : "block";
+    $("banner").classList.remove("show");
+    $("nextBtn").style.display = "none";
+    $("monitorWrap").style.display = (sim.mon && !sim.hasVitals) ? "block" : "none";
+    window.VentMonitorUI.load(sim); showStage(false);
+    refreshMonitors(); updateScales(); renderTabs(); $("status").textContent = "";
+    Object.values(scopes).forEach(s => s.reset());
+  }
+
+  /* =========== main loop =========== */
+  let lastTs = 0;
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000; lastTs = ts;
+    if (dt > 0.1) dt = 0.1;
+    if (frozen || !current) { requestAnimationFrame(frame); return; }
+    sim.advance(dt, s => { grow(scopes.P, s.paw, 10, "pTop", "P"); grow(scopes.V, s.V, 50, "vTop", "V");
+      scopes.P.push(s.t, s.paw); scopes.F.push(s.t, s.flow * 60); scopes.V.push(s.t, s.V);
+      if (sim.hasEffort) scopes.M.push(s.t, s.pmus); window.VentMonitorUI.sample(s); });
+    refreshMonitors(); window.VentMonitorUI.refresh(sim);
+    requestAnimationFrame(frame);
+  }
+
+  $("hintBtn").onclick = () => {
+    const hints = curHints();
+    if (hintIdx >= hints.length) return;
+    const d = document.createElement("div"); d.className = "hint"; d.textContent = "💡 " + hints[hintIdx];
+    $("hints").appendChild(d); hintIdx++;
+    $("hintBtn").textContent = hintIdx >= hints.length ? "No more hints" : `Show a hint (${hints.length - hintIdx} left)`;
+  };
+  $("resetBtn").onclick = () => {
+    if (staged() && stageEntryP) {           // in a staged case, "reset" means back to the settings this stage started with
+      Object.keys(stageEntryP).forEach(k => { if (sim.P[k] !== stageEntryP[k]) userSet(k, stageEntryP[k]); });
+      buildControls(current); updateScales(); return;
+    }
+    sim.resetSettings(); buildControls(current); buildSandbox(current);
+  };
+  $("stageNextBtn").onclick = () => sim.advanceStage();
+
+  /* ---- phone tabs ---- */
+  function setTab(tab) {
+    document.body.dataset.mtab = tab;
+    document.querySelectorAll("#mtabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    if (tab === "case") $("caseDot").classList.remove("on");
+    window.scrollTo(0, 0);
+    Object.values(scopes).forEach(sc => sc.resize && sc.resize());
+  }
+  document.querySelectorAll("#mtabs button").forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+  document.body.dataset.mtab = "vent";
+
+  /* ---- freeze (debrief): the simulation pauses and controls lock ---- */
+  function setFrozen(on, title, msg) {
+    frozen = !!on;
+    $("freeze").style.display = frozen ? "flex" : "none";
+    $("freezeTitle").textContent = title || "Debrief";
+    $("freezeMsg").textContent = msg || "Eyes on the main screen.";
+    buildControls(current);
+  }
+
+  /* =========== scenario lab (?dev=1) =========== */
+  if (qs.get("dev") === "1") {
+    $("devPanel").style.display = "block";
+    const msgs = $("devMsgs");
+    $("devLoad").onclick = () => {
+      msgs.innerHTML = "";
+      const add = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = t; msgs.appendChild(d); };
+      let sc;
+      try { sc = JSON.parse($("devJson").value); } catch (e) { add("err", "JSON parse error: " + e.message); return; }
+      const v = E.validateScenario(sc);
+      v.errors.forEach(e => add("err", "✕ " + e)); v.warnings.forEach(w => add("warn", "! " + w));
+      if (v.errors.length) return;
+      E.registerScenario(sc); list = [sc.id]; load(sc.id);
+      add("okm", "✓ Loaded '" + sc.id + "'.");
+      if (sc.solution) {
+        const r = E.runHeadless(sc, { settings: sc.solution, maxSeconds: 900 });
+        add(r.complete ? "okm" : "err", (r.complete ? "✓ Reference solution completes the scenario (" : "✕ Reference solution does NOT complete it (") + r.t.toFixed(0) + " s simulated).");
+      }
+    };
+    $("devCopy").onclick = () => { if (current) { $("devJson").value = JSON.stringify(current, null, 2); } };
+  }
+
+  /* =========== API for the group-session layer =========== */
+  window.VentApp = {
+    sim,
+    get scenario() { return current; },
+    /** Load a scenario for a session: at stage `stage`, optionally restoring saved settings. */
+    loadSession(id, opts) {
+      opts = opts || {};
+      list = [id]; load(id);
+      if (opts.stage > 0) sim.gotoStage(opts.stage, { announce: false, fromInitial: true });
+      if (opts.settings) Object.assign(sim.P, opts.settings);
+      stageEntryP = opts.entrySettings ? { ...opts.entrySettings } : { ...sim.P };
+      buildControls(current); buildGoals(); buildCase(false); showStage(false); updateScales();
+      Object.values(scopes).forEach(sc => sc.reset());
+    },
+    gotoStage(i) { if (i !== sim.stageIdx) sim.gotoStage(i); },
+    get stageEntrySettings() { return stageEntryP; },
+    setFrozen,
+    setSession(info) {              // info: {code, team, online} or null
+      session = info;
+      const bar = $("sessionBar");
+      if (!info) { bar.style.display = "none"; return; }
+      bar.style.display = "flex";
+      bar.innerHTML = `<span>Session <b>${esc(info.code)}</b></span><span>Team <b>${esc(info.team || "–")}</b></span>` +
+        `<span class="${info.online ? "live" : "off"}">${info.online ? "● connected" : "● offline — your work is saved; reconnecting…"}</span>`;
+      $("coursebar").style.display = "none";
+    },
+    onChange(fn) { changeListeners.push(fn); },
+    on(evt, fn) { sim.on(evt, fn); },
+    toast
+  };
+
+  /* =========== init =========== */
+  if (qs.has("join")) { requestAnimationFrame(frame); window.ventSim = sim; return; }   // session layer loads the scenario
+  const first = singleId || (list.find((id, i) => isUnlocked(i)) || list[0]);
+  if (!E.scenarios[first]) { document.body.insertAdjacentHTML("afterbegin", `<p style="padding:20px;color:#ff6b6b">Unknown scenario '${first}'. Registered: ${Object.keys(E.scenarios).join(", ")}</p>`); return; }
+  load(first);
+  requestAnimationFrame(frame);
+  window.ventSim = sim;     // handy for console experiments
+})();
+
+</script>
+<!-- group sessions (active only with ?join=CODE) -->
+<script>
+/* Firebase project settings for group sessions.
+
+   Paste the config object from the Firebase console here:
+     Project settings → General → Your apps → Web app → "SDK setup and configuration" → Config.
+   It must include databaseURL (the Realtime Database URL).
+
+   These values identify the project; they are not secret. Access is controlled by the
+   database security rules in firebase/database.rules.json.
+
+   Leave it as null to use local test mode only (sessions between tabs of one browser). */
+window.VENT_FIREBASE_CONFIG = null;
+/* Example:
+window.VENT_FIREBASE_CONFIG = {
+  apiKey: "AIza...",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-project",
+  appId: "1:1234567890:web:abcdef"
+};
+*/
+
+/* Firebase JavaScript SDK version loaded from Google's CDN. */
+window.VENT_FIREBASE_SDK = "13.4.0";
+
+</script>
+<script>
+/* Session transport: the only part of the group-session code that knows where data lives.
+
+   Two implementations with the same interface:
+     FirebaseTransport — Firebase Realtime Database + anonymous sign-in (real classes, any network)
+     LocalTransport    — localStorage + BroadcastChannel (tabs of ONE browser on ONE computer; for testing)
+
+   Interface (paths are "/"-separated, e.g. "sessions/K7Q2/control"):
+     await T.init()                 -> { uid }
+     T.on(path, cb)                 -> unsubscribe(); cb(value) now and on every change
+     await T.get(path)              -> value
+     await T.set(path, value) / T.update(path, partial) / T.remove(path)
+     await T.push(path, value)      -> new key
+     T.onDisconnectUpdate(path, partial)   applied by the server if the connection drops
+     T.onConnection(cb)             cb(true|false) when the connection state changes
+     T.timestamp()                  a value that becomes the server time when written
+     T.kind                         "firebase" | "local"
+
+   SessionTransport.create(): Firebase when js/session/firebase-config.js has a config and the URL does not
+   say ?transport=local; local otherwise. */
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ Firebase */
+  class FirebaseTransport {
+    constructor(config, sdk) { this.config = config; this.sdk = sdk; this.kind = "firebase"; }
+    async init() {
+      const base = "https://www.gstatic.com/firebasejs/" + this.sdk + "/";
+      const [appM, authM, dbM] = await Promise.all([
+        import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-database.js")
+      ]);
+      this.m = dbM;
+      const app = appM.initializeApp(this.config);
+      const auth = authM.getAuth(app);
+      const emu = window.VENT_FIREBASE_EMULATOR;               // testing only: {host, authPort, dbPort}
+      if (emu) authM.connectAuthEmulator(auth, "http://" + emu.host + ":" + emu.authPort, { disableWarnings: true });
+      const cred = await authM.signInAnonymously(auth);      // anonymous: no accounts, nothing identifying
+      this.uid = cred.user.uid;
+      this.db = dbM.getDatabase(app);
+      if (emu) dbM.connectDatabaseEmulator(this.db, emu.host, emu.dbPort);
+      return { uid: this.uid };
+    }
+    _ref(path) { return this.m.ref(this.db, path); }
+    on(path, cb) { return this.m.onValue(this._ref(path), snap => cb(snap.val()), err => console.warn("read refused:", path, err && err.message)); }
+    async get(path) { return (await this.m.get(this._ref(path))).val(); }
+    set(path, v) { return this.m.set(this._ref(path), v); }
+    update(path, v) { return this.m.update(this._ref(path), v); }
+    remove(path) { return this.m.remove(this._ref(path)); }
+    async push(path, v) { const r = this.m.push(this._ref(path)); await this.m.set(r, v); return r.key; }
+    onDisconnectUpdate(path, v) { return this.m.onDisconnect(this._ref(path)).update(v); }
+    onConnection(cb) { return this.on(".info/connected", v => cb(!!v)); }
+    timestamp() { return this.m.serverTimestamp(); }
+  }
+
+  /* ------------------------------------------------------------------ local (testing) */
+  const KEY = "ventSessionLocalDB", TS = { ".sv": "timestamp" };
+  class LocalTransport {
+    constructor() {
+      this.kind = "local"; this.subs = new Set(); this.disc = [];
+      try { this.bc = new BroadcastChannel("vent-session-local"); this.bc.onmessage = () => this._notify(); } catch (e) { this.bc = null; }
+      window.addEventListener("storage", e => { if (e.key === KEY) this._notify(); });
+      window.addEventListener("pagehide", () => this.disc.forEach(([p, v]) => this._write(p, v, true)));
+    }
+    async init() {
+      let id = null;
+      try { id = sessionStorage.getItem("ventLocalUid"); } catch (e) {}
+      if (!id) { id = "local-" + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem("ventLocalUid", id); } catch (e) {} }
+      this.uid = id; return { uid: id };
+    }
+    _db() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } }
+    _save(db) { localStorage.setItem(KEY, JSON.stringify(db)); if (this.bc) this.bc.postMessage(1); this._notify(); }
+    _parts(path) { return path.split("/").filter(Boolean); }
+    _at(db, path) { return this._parts(path).reduce((o, k) => (o == null ? undefined : o[k]), db); }
+    _resolve(v) {                                      // turn timestamp placeholders into numbers
+      if (v && typeof v === "object") {
+        if (v[".sv"] === "timestamp") return Date.now();
+        const o = Array.isArray(v) ? [] : {}; Object.keys(v).forEach(k => { o[k] = this._resolve(v[k]); }); return o;
+      }
+      return v;
+    }
+    _write(path, v, merge) {
+      const db = this._db(), parts = this._parts(path); let o = db;
+      for (let i = 0; i < parts.length - 1; i++) { if (o[parts[i]] == null || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
+      const last = parts[parts.length - 1], val = this._resolve(v);
+      if (val == null) delete o[last];
+      else if (merge && o[last] && typeof o[last] === "object") Object.keys(val).forEach(k => {
+        if (k.includes("/")) {                         // multi-path update, as in Firebase
+          const sub = k.split("/"); let q = o[last];
+          for (let i = 0; i < sub.length - 1; i++) { if (q[sub[i]] == null) q[sub[i]] = {}; q = q[sub[i]]; }
+          q[sub[sub.length - 1]] = val[k];
+        } else if (val[k] == null) delete o[last][k]; else o[last][k] = val[k];
+      });
+      else o[last] = val;
+      this._save(db);
+    }
+    _notify() {
+      const db = this._db();
+      this.subs.forEach(s => { const v = this._at(db, s.path); const j = JSON.stringify(v === undefined ? null : v); if (j !== s.last) { s.last = j; s.cb(v === undefined ? null : JSON.parse(j)); } });
+    }
+    on(path, cb) {
+      if (path === ".info/connected") { cb(true); return () => {}; }
+      const s = { path, cb, last: undefined }; this.subs.add(s);
+      setTimeout(() => this._notify(), 0);
+      return () => this.subs.delete(s);
+    }
+    async get(path) { const v = this._at(this._db(), path); return v === undefined ? null : v; }
+    async set(path, v) { this._write(path, v, false); }
+    async update(path, v) { this._write(path, v, true); }
+    async remove(path) { this._write(path, null, false); }
+    async push(path, v) { const k = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); this._write(path + "/" + k, v, false); return k; }
+    onDisconnectUpdate(path, v) { this.disc.push([path, v]); }
+    onConnection(cb) { cb(true); return () => {}; }
+    timestamp() { return TS; }
+  }
+
+  function create() {
+    const qs = new URLSearchParams(location.search);
+    const cfg = window.VENT_FIREBASE_CONFIG;
+    if (qs.get("transport") === "local" || !cfg) return new LocalTransport();
+    return new FirebaseTransport(cfg, window.VENT_FIREBASE_SDK || "13.4.0");
+  }
+
+  /* ---- helpers shared by the learner and instructor pages ---- */
+  const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";          // no 0/O, 1/I/L
+  const newCode = (n) => Array.from({ length: n || 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+  const newId = () => Math.random().toString(36).slice(2, 10);
+  /** The outputs a team reports (rounded, so the database stays small). */
+  const OUT_KEYS = ["exhaledVt", "deliveredVt", "PIP", "Pplat", "Pmean", "autoPEEP", "drivingP", "MV", "etco2", "spo2", "hr", "sbp", "dbp", "map",
+                    "rateTotal", "assistFrac", "ineffective", "doubleTrig", "cycleDelay", "inspPawMin"];
+  function packOut(out) {
+    const o = {};
+    OUT_KEYS.forEach(k => { const v = out[k]; if (typeof v === "number" && isFinite(v)) o[k] = Math.round(v * 100) / 100; });
+    if (typeof out.IE === "string") o.IE = out.IE;
+    return o;
+  }
+
+  /** How a team's goal result is shown: ✓ / ✕ once its numbers have settled, "…" while they are still settling. */
+  const goalClass = r => !r ? "" : r.stable === false ? "pend" : r.pass ? "ok" : "bad";
+  const goalText = r => !r || r.value == null ? "–" : (r.stable === false ? "… " : r.pass ? "✓ " : "✕ ") + Math.round(r.value * 10) / 10;
+
+  window.SessionTransport = { create, FirebaseTransport, LocalTransport, newCode, newId, packOut, OUT_KEYS, goalClass, goalText };
+})();
+
+</script>
+<script>
+/* Learner side of a group session. Active only when the page is opened with ?join=<code>.
+
+   - asks for a team name (remembered on this device, so a refresh or a locked phone rejoins the same team)
+   - loads the session's scenario at the stage the instructor has released
+   - follows the instructor: stage releases, freeze for debrief, reveal of all teams' results, end of session
+   - reports the team's settings, outcomes and goal status every 2 s, and logs each setting change
+   - saves the team's state on the device, so an outage or refresh loses nothing
+
+   Database layout (see firebase/database.rules.json):
+     sessions/<code>/meta              {scenarioId, title, instructorUid, createdAt}
+     sessions/<code>/control           {stage, frozen, freezeMsg, reveal, ended}
+     sessions/<code>/teams/<teamId>    {uid, name, stage, settings, out, goals, status, complete, online, lastSeen}
+     sessions/<code>/log/<teamId>/<id> {at, stage, key, from, to}
+*/
+(function () {
+  "use strict";
+  const qs = new URLSearchParams(location.search);
+  const code = (qs.get("join") || "").trim().toUpperCase();
+  if (!code) return;
+  const App = window.VentApp, E = window.VentEngine, ST = window.SessionTransport;
+  const T = ST.create();
+  const base = "sessions/" + code;
+  const saveKey = "ventSession." + code;
+  // phones keep the team in localStorage; local test mode runs every team in one browser, so each tab keeps its own
+  const store = T.kind === "local" ? window.sessionStorage : window.localStorage;
+  let saved = null;
+  try { saved = JSON.parse(store.getItem(saveKey) || "null"); } catch (e) { saved = null; }
+  let teamId = saved && saved.teamId, teamName = saved && saved.name;
+  let control = null, online = true, started = false;
+
+  /* ---------- small overlay helper ---------- */
+  const ov = document.createElement("div"); ov.className = "sessov"; ov.style.display = "none"; document.body.appendChild(ov);
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function overlay(html) { ov.innerHTML = '<div class="sessbox">' + html + "</div>"; ov.style.display = "flex"; }
+  function hideOverlay() { ov.style.display = "none"; }
+
+  function persist() {
+    if (!teamId || !App.sim.scenario) return;
+    try {
+      store.setItem(saveKey, JSON.stringify({ teamId, name: teamName, stage: App.sim.stageIdx, settings: { ...App.sim.P },
+        entry: App.stageEntrySettings, scenarioId: App.sim.scenario.id }));
+    } catch (e) {}
+  }
+
+  /* ---------- join ---------- */
+  async function start() {
+    overlay("<b>Connecting to session " + esc(code) + "…</b>");
+    try { await T.init(); }
+    catch (e) { overlay("<b>Could not connect</b><p>" + esc(e.message || e) + "</p><p>Check the network connection and reload the page.</p>"); return; }
+    const meta = await T.get(base + "/meta").catch(() => null);
+    if (!meta) { overlay("<b>Session " + esc(code) + " not found</b><p>Check the code with your instructor" + (T.kind === "local" ? " (local test mode: the instructor console must be open in this same browser)" : "") + ".</p>"); return; }
+    const sc = E.scenarios[meta.scenarioId];
+    if (!sc) { overlay("<b>This page does not include the scenario '" + esc(meta.scenarioId) + "'.</b><p>Ask your instructor to check the scenario files.</p>"); return; }
+    if (saved && saved.scenarioId && saved.scenarioId !== meta.scenarioId) saved = null;
+    if (teamId && teamName) return joined(meta);
+    const quick = [1, 2, 3, 4, 5, 6].map(n => `<button class="btn" data-n="Team ${n}">Team ${n}</button>`).join("");
+    overlay(`<div class="sesshead">Session <b>${esc(code)}</b></div><h2>${esc(meta.title || sc.title)}</h2>
+      <p>Choose your team. Your team's settings stay private until the debrief.</p>
+      <div class="quickteams">${quick}</div>
+      <div class="row" style="margin-top:12px"><input id="teamName" maxlength="24" placeholder="or type a team name"><button class="btn primary" id="joinBtn" style="width:auto">Join</button></div>`);
+    const go = name => { name = (name || "").trim(); if (!name) return; teamName = name; teamId = ST.newId(); joined(meta); };
+    ov.querySelectorAll("[data-n]").forEach(b => { b.onclick = () => go(b.dataset.n); });
+    ov.querySelector("#joinBtn").onclick = () => go(ov.querySelector("#teamName").value);
+    ov.querySelector("#teamName").onkeydown = e => { if (e.key === "Enter") go(e.target.value); };
+  }
+
+  async function joined(meta) {
+    hideOverlay();
+    const tpath = base + "/teams/" + teamId;
+    await T.update(tpath, { uid: T.uid, name: teamName, joinedAt: T.timestamp(), online: true });
+    T.onDisconnectUpdate(tpath, { online: false, lastSeen: T.timestamp() });
+    T.onConnection(c => {
+      online = c; App.setSession({ code, team: teamName, online: c });
+      if (c && started) { T.update(tpath, { online: true }); T.onDisconnectUpdate(tpath, { online: false, lastSeen: T.timestamp() }); }
+    });
+    App.setSession({ code, team: teamName, online: true });
+    App.onChange(ch => {
+      T.push(base + "/log/" + teamId, { at: T.timestamp(), stage: ch.stage, key: ch.key, from: ch.from, to: ch.to }).catch(() => {});
+      persist();
+    });
+    T.on(base + "/control", c => applyControl(meta, c || { stage: 0 }));
+    setInterval(publish, 2000);
+    window.addEventListener("pagehide", persist);
+  }
+
+  /* ---------- follow the instructor ---------- */
+  function applyControl(meta, c) {
+    const prev = control; control = c;
+    const target = Math.max(0, c.stage || 0);
+    if (!started) {
+      started = true;
+      if (saved && saved.stage != null && saved.stage <= target && saved.settings) {
+        App.loadSession(meta.scenarioId, { stage: saved.stage, settings: saved.settings, entrySettings: saved.entry });
+      } else App.loadSession(meta.scenarioId, { stage: target });
+    }
+    const sim = App.sim;
+    if (target > sim.stageIdx) { while (sim.stageIdx < target) App.gotoStage(sim.stageIdx + 1); }   // step, so each stage's "as found" settings apply in order
+    else if (target < sim.stageIdx) App.gotoStage(target);
+    persist();
+    if (c.ended) { App.setFrozen(true, "Session ended", "Thank you — the instructor has closed this session."); hideOverlay(); return; }
+    if (c.reveal) { showResults(meta); return; }
+    if (prev && prev.reveal && !c.reveal) hideOverlay();
+    App.setFrozen(!!c.frozen, "Debrief", c.freezeMsg || "Eyes on the main screen.");
+  }
+
+  /* ---------- debrief: all teams side by side (only readable once the instructor reveals them) ---------- */
+  let unsubTeams = null;
+  function showResults(meta) {
+    App.setFrozen(false);
+    if (unsubTeams) unsubTeams();
+    unsubTeams = T.on(base + "/teams", teams => {
+      if (!control || !control.reveal) { if (unsubTeams) { unsubTeams(); unsubTeams = null; } return; }
+      const list = Object.entries(teams || {}).map(([id, t]) => ({ id, ...t })).sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+      const sc = E.scenarios[meta.scenarioId], st = sc.stages && sc.stages[control.stage];
+      const keys = E.modes[sc.mode || "VC"].paramKeys.filter(k => { const cfg = App.sim.controls[k]; return cfg && cfg.state !== "hidden"; });
+      const goals = App.sim.goals;
+      let h = `<div class="sesshead">Debrief · ${st ? "Stage " + (control.stage + 1) + ": " + esc(st.name || "") : esc(sc.title)}</div><div class="restable"><table><tr><th></th>` +
+        list.map(t => `<th class="${t.id === teamId ? "me" : ""}">${esc(t.name)}</th>`).join("") + "</tr>";
+      keys.forEach(k => { const d = E.PARAMS[k]; h += `<tr><td>${esc(d.label)}</td>` + list.map(t => `<td>${t.settings && t.settings[k] != null ? esc(d.fmt ? d.fmt(t.settings[k]) : t.settings[k]) : "–"}</td>`).join("") + "</tr>"; });
+      goals.forEach((g, i) => { h += `<tr class="g"><td>${esc(E.goalText(g))}</td>` + list.map(t => `<td class="${ST.goalClass(t.goals && t.goals[i])}">${ST.goalText(t.goals && t.goals[i])}</td>`).join("") + "</tr>"; });
+      h += "</table></div><p class='muted'>Your team is highlighted.</p>";
+      overlay(h);
+    });
+  }
+
+  /* ---------- report status ---------- */
+  function publish() {
+    const sim = App.sim; if (!sim.scenario || !teamId) return;
+    const keys = E.modes[sim.scenario.mode || "VC"].paramKeys, settings = {};
+    keys.forEach(k => { settings[k] = sim.P[k]; });
+    const g = sim.grade || { results: [], status: "" };
+    T.update(base + "/teams/" + teamId, {
+      uid: T.uid, name: teamName, stage: sim.stageIdx, settings, out: ST.packOut(sim.out),
+      goals: g.results.map(r => ({ pass: !!r.pass, stable: !!g.stable, value: typeof r.value === "number" ? Math.round(r.value * 100) / 100 : null })),
+      status: g.status || "", complete: !!sim.completeFired, online: true, lastSeen: T.timestamp()
+    }).catch(() => {});
+    persist();
+  }
+
+  start();
+})();
+
+</script>
+</body>
+</html>

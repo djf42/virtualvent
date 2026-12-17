@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ventilation Trainer</title>
+<link rel="stylesheet" href="css/trainer.css">
+</head>
+<body>
+
+<div class="coursebar" id="coursebar">
+  <div class="brand">Ventilation Trainer <small>· VC/AC series</small></div>
+</div>
+
+<div class="wrap">
+  <!-- LEFT -->
+  <div class="left">
+    <div class="sessionbar" id="sessionBar" style="display:none"></div>
+    <div class="brief" data-mtab="case">
+      <h1><span id="scTitle">–</span><span class="diff" id="scDiff"></span></h1>
+      <p id="scDesc"></p>
+      <ul class="obj" id="scObj"></ul>
+    </div>
+
+    <div class="casepanel" id="casePanel" data-mtab="case" style="display:none">
+      <div class="casehead"><span class="casestage" id="caseStage"></span><span class="casename" id="caseName"></span></div>
+      <div class="casebrief" id="caseBrief"></div>
+      <table class="casedata" id="caseData"></table>
+    </div>
+
+    <div class="banner" id="banner">
+      <b id="bannerTitle">Scenario complete ✓</b> — targets met.
+      <span id="bannerTeach" class="teach"></span>
+    </div>
+
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>PRESSURE <b>cmH₂O</b></span><span id="pTop"></span></div>
+      <canvas id="cP" width="820" height="140"></canvas></div>
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>FLOW <b>L/min</b></span><span id="fTop"></span></div>
+      <canvas id="cF" width="820" height="140"></canvas></div>
+    <div class="scope" data-mtab="vent"><div class="scope-label"><span>VOLUME <b>mL</b></span><span id="vTop"></span></div>
+      <canvas id="cV" width="820" height="140"></canvas></div>
+    <div class="scope" id="scopeM" data-mtab="vent" style="display:none"><div class="scope-label"><span style="color:#ffa94d">PATIENT EFFORT · Pmus <b>cmH₂O</b></span><span id="mTop"></span></div>
+      <canvas id="cM" width="820" height="90"></canvas></div>
+
+    <div class="stagebar" id="stageBar" data-mtab="case" style="display:none">
+      <span class="sn" id="stageName"></span><span id="stageMsg"></span>
+    </div>
+
+    <div class="pmon" id="patientMonitor" data-mtab="mon" style="display:none">
+      <div class="pmon-strips">
+        <div class="pstrip"><span class="plbl" style="color:#4be07a">ECG II · <b id="pmRhythm"></b> <span class="spdfix">25 mm/s</span></span><canvas id="cEcg" width="820" height="90"></canvas></div>
+        <div class="pstrip"><span class="plbl" style="color:#4ab8ff">PLETH <span class="spdfix">25 mm/s</span></span><canvas id="cPleth" width="820" height="60"></canvas></div>
+        <div class="pstrip"><span class="plbl" style="color:#e8e24b">CAPNOGRAM <b>mmHg</b> <span class="spd" id="capnoSpeed" role="button" tabindex="0" title="Click to change the capnogram sweep speed">12.5 mm/s</span></span><canvas id="cCapno" width="820" height="70"></canvas></div>
+      </div>
+      <div class="pmon-nums">
+        <div class="pnum hr" id="tileHr"><div class="pk">HR <small>/min</small></div><div class="pv" id="pmHr">–</div></div>
+        <div class="pnum spo2" id="tileSpo2"><div class="pk">SpO₂ <small>%</small></div><div class="pv" id="pmSpo2">–</div></div>
+        <div class="pnum co2" id="tileEtco2"><div class="pk">EtCO₂ <small>mmHg · RR <span id="pmRr">–</span></small></div><div class="pv" id="pmEtco2">–</div></div>
+        <div class="pnum bp" id="tileBp"><div class="pk">BP <small>mmHg</small></div><div class="pv sm" id="pmBp">–</div><div class="pk">MAP <b id="pmMap">–</b></div></div>
+        <div class="pnote" id="pmPulseNote" style="display:none">NO PULSE</div>
+      </div>
+    </div>
+
+    <div id="monitorWrap" data-mtab="mon" style="display:none">
+      <div class="monitor">
+        <div class="mon co2" id="monCo2Box"><div class="mk">EtCO₂</div><div class="mv"><span id="monEtco2">–</span> <small>mmHg</small></div></div>
+        <div class="mon spo2" id="monSpo2Box"><div class="mk">SpO₂</div><div class="mv"><span id="monSpo2">–</span> <small>%</small></div></div>
+      </div>
+    </div>
+
+    <div id="readoutWrap" data-mtab="vent">
+      <div class="readouts">
+        <div class="ro"><div class="k">PIP</div><div class="val"><span id="roPIP">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Plateau</div><div class="val"><span id="roPplat">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Mean Paw</div><div class="val"><span id="roPmean">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro" id="roPeepBox"><div class="k">Total PEEP</div><div class="val"><span id="roPEEP">–</span> <span class="u">cmH₂O</span></div></div>
+        <div class="ro"><div class="k">Exhaled Vt</div><div class="val"><span id="roVt">–</span> <span class="u">mL</span></div></div>
+        <div class="ro"><div class="k">Min. Vent.</div><div class="val"><span id="roMV">–</span> <span class="u">L/min</span></div></div>
+        <div class="ro"><div class="k">I : E</div><div class="val" id="roIE">–</div></div>
+        <div class="ro"><div class="k">τ (R·C)</div><div class="val"><span id="roTau">–</span> <span class="u">s</span></div></div>
+        <div class="ro effortro" style="display:none"><div class="k">Total rate</div><div class="val"><span id="roRRt">–</span> <span class="u">/min</span></div></div>
+        <div class="ro effortro" style="display:none"><div class="k">Patient-triggered</div><div class="val"><span id="roAssist">–</span> <span class="u">%</span></div></div>
+        <div class="ro effortro" id="roMissBox" style="display:none"><div class="k">Missed efforts</div><div class="val"><span id="roMiss">–</span> <span class="u">/30 s</span></div></div>
+        <div class="ro effortro" id="roDblBox" style="display:none"><div class="k">Double triggers</div><div class="val"><span id="roDbl">–</span> <span class="u">/30 s</span></div></div>
+        <div class="ro effortro" id="roNtiBox" style="display:none" title="Patient's neural inspiratory time vs the ventilator's inspiratory time (Ti + pause). Early/late = when the breath ends relative to the end of the patient's effort, including trigger delay."><div class="k">Neural / vent Ti</div><div class="val"><span id="roNti">–</span> <span class="u">s <span id="roNtiSync"></span></span></div></div>
+      </div>
+    </div>
+    <div class="hiddenNote" id="readoutHidden" data-mtab="vent" style="display:none">
+      Numeric readouts are hidden for this scenario — read the pressure, flow, and volume scalars to judge your settings.
+      The goal checklist will confirm ✓ / ✗ once the waveform stabilizes.
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="panel" id="patientPanel" data-mtab="case">
+      <h2>Patient</h2>
+      <div id="patientBody"></div>
+    </div>
+
+    <div class="panel" data-mtab="vent">
+      <h2>Ventilator Settings (<span id="modeTitle">VC/AC</span>)</h2>
+      <div id="controls"></div>
+    </div>
+
+    <div class="panel" id="sandboxPanel" style="display:none">
+      <h2>Sandbox — patient &amp; monitor</h2>
+      <div id="sandboxBody"></div>
+    </div>
+
+    <div class="panel" id="gradingPanel" data-mtab="case">
+      <h2>Objectives / Grading</h2>
+      <div class="goals" id="goals"></div>
+      <div class="status" id="status"></div>
+      <button class="btn primary" id="stageNextBtn" style="display:none;margin-top:10px">Continue to next stage →</button>
+      <div class="waitnote" id="waitNote" style="display:none">Targets met — wait for your instructor to release the next stage.</div>
+    </div>
+
+    <div class="panel" data-mtab="case">
+      <div class="btns" style="margin-bottom:8px">
+        <button class="btn" id="hintBtn">Show a hint</button>
+        <button class="btn" id="resetBtn">Reset settings</button>
+      </div>
+      <button class="btn primary" id="nextBtn" style="display:none">Next scenario →</button>
+      <div class="hints" id="hints" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="mtabs" id="mtabs">
+  <button data-tab="vent" class="on">Ventilator</button>
+  <button data-tab="mon">Monitor</button>
+  <button data-tab="case">Case &amp; goals<span class="dotnew" id="caseDot"></span></button>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="freeze" id="freeze" style="display:none"><div><b id="freezeTitle">Debrief</b><p id="freezeMsg">Eyes on the main screen.</p></div></div>
+
+<div class="devpanel" id="devPanel" style="display:none">
+  <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)">Scenario lab — paste scenario JSON</h2>
+  <textarea id="devJson" spellcheck="false" placeholder='{"schemaVersion":1,"id":"my-scenario","mode":"VC", ...}'></textarea>
+  <div class="btns" style="margin-top:8px"><button class="btn primary" id="devLoad">Validate &amp; run</button>
+    <button class="btn" id="devCopy">Copy current scenario JSON</button></div>
+  <div class="msgs" id="devMsgs"></div>
+</div>
+
+<!-- engine -->
+<script src="js/engine.js"></script>
+<script src="js/waveforms.js"></script>
+<!-- scenarios (one file each) -->
+<script src="js/scenarios/vcac-01-first-breath.js"></script>
+<script src="js/scenarios/vcac-02-pip-vs-plateau.js"></script>
+<script src="js/scenarios/vcac-03-air-trapping.js"></script>
+<script src="js/scenarios/vcac-04-capstone.js"></script>
+<script src="js/scenarios/vcac-05-oxygenation.js"></script>
+<script src="js/scenarios/demo-monitor.js"></script>
+<script src="js/scenarios/sandbox.js"></script>
+<script src="js/scenarios/demo-trigger-sensitivity.js"></script>
+<script src="js/scenarios/demo-neural-ti.js"></script>
+<script src="js/scenarios/group-gdv.js"></script>
+<!-- courses -->
+<script src="js/courses/vcac-series.js"></script>
+<script src="js/courses/demos.js"></script>
+<!-- UI -->
+<script src="js/ui/scopes.js"></script>
+<script src="js/ui/monitor.js"></script>
+<script src="js/ui/app.js"></script>
+<!-- group sessions (active only with ?join=CODE) -->
+<script src="js/session/firebase-config.js"></script>
+<script src="js/session/transport.js"></script>
+<script src="js/session/learner.js"></script>
+</body>
+</html>

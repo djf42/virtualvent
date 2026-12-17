@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "sessions": {
+      "$code": {
+        ".write": "auth != null && root.child('sessions').child($code).child('meta/instructorUid').val() === auth.uid",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && !data.exists() && newData.child('instructorUid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['scenarioId', 'instructorUid'])"
+        },
+        "control": {
+          ".read": "auth != null"
+        },
+        "teams": {
+          ".read": "auth != null && (root.child('sessions').child($code).child('meta/instructorUid').val() === auth.uid || root.child('sessions').child($code).child('control/reveal').val() === true)",
+          "$team": {
+            ".read": "auth != null && data.child('uid').val() === auth.uid",
+            ".write": "auth != null && root.child('sessions').child($code).child('meta').exists() && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" }
+          }
+        },
+        "log": {
+          ".read": "auth != null && (root.child('sessions').child($code).child('meta/instructorUid').val() === auth.uid || root.child('sessions').child($code).child('control/reveal').val() === true)",
+          "$team": {
+            "$entry": {
+              ".write": "auth != null && !data.exists() && root.child('sessions').child($code).child('teams').child($team).child('uid').val() === auth.uid"
+            }
+          }
+        }
+      }
+    }
+  }
+}
